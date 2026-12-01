@@ -61,6 +61,7 @@
   - name: Set root plaintext password
     set_fact:
       root_plain: "{{ lookup('password','/etc/trinity/passwords/images/{{ image_name }}/root.txt') }}"
+    no_log: true
 
   - name: Hash the plain password using mkpasswd
     set_fact:
@@ -69,6 +70,8 @@
             'pipe',
             'printf %s ' ~ (root_plain | quote) ~ ' | mkpasswd --method=SHA-512 --stdin'
         ) }}
+    # A failed pipe lookup prints its whole command, which holds the plain password.
+    no_log: true
 
   - name: Setup the root user's password
     user:
