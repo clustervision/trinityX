@@ -180,7 +180,11 @@
     owner: root
     group: root
     mode: '0640'
-  notify: restart trixd
+  # Luna holds what it first read from this file until it restarts, and on a new
+  # install it reads it at its first start, before the file exists.
+  notify:
+    - restart trixd
+    - restart luna2-daemon
 
 - name: Put the shared trixd files in sync for the secondary
   when:
