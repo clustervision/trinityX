@@ -22,3 +22,16 @@
   loop_control:
       loop_var: outer_loop_var
   when: use_baseurl_repositories is defined
+
+- name: Enable repos
+  ansible.builtin.command:
+    cmd: "dnf config-manager --set-enabled {{ item.name }}"
+  with_items: "{{ enable_repositories }}"
+
+- name: Enable H/A repos
+  ansible.builtin.command:
+    cmd: "dnf config-manager --set-enabled {{ item.name }}"
+  with_items: "{{ ha_enable_repositories }}"
+  when:
+    - ha | default(False) | bool
+    - on_controller | default(False)
