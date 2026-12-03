@@ -44,6 +44,15 @@
       name: stonith-enabled
       value: '{{ fence_ipmilan_enabled }}'
     when: override | default(False) | bool or not playbook_done_prior | default(False)
+
+  # ignore is only needed while the first controller is installed alone
+  - name: Set pacemaker no-quorum-policy to stop as non-primary has joined
+    pcs_property:
+      name: no-quorum-policy
+      value: stop
+    when:
+      - override | default(False) | bool or not playbook_done_prior | default(False)
+      - all_ctrl_hostname | length == 2
   tags: ha,pcs,pacemaker,fencing
   when:
     - ha
