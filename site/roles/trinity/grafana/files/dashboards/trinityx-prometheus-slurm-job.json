@@ -46,6 +46,18 @@
       "tooltip": "",
       "type": "dashboards",
       "url": ""
+    },
+    {
+      "asDropdown": false,
+      "icon": "dashboard",
+      "includeVars": false,
+      "keepTime": true,
+      "tags": [],
+      "targetBlank": false,
+      "title": "Clear selection",
+      "tooltip": "Reset Array, Task and Job ID",
+      "type": "link",
+      "url": "/d/trix2313-pjs-test/pjs?orgId=1&${job_state:queryparam}&${user:queryparam}&${job_name:queryparam}&var-array=.*&var-task=.*&var-jobid=.*"
     }
   ],
   "liveNow": false,
@@ -55,6 +67,7 @@
         "type": "prometheus",
         "uid": "trixprometheus"
       },
+      "description": "One row per array or single job that matches Job State, User and Job name: at most 200, largest first. Click an array or a job ID to show it in the panels below. The counts are job records: the tasks of an array that Slurm has not started yet are one record.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -65,7 +78,321 @@
             "cellOptions": {
               "type": "auto"
             },
-            "inspect": false
+            "inspect": false,
+            "minWidth": 60
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "array"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Show array ${__value.raw}",
+                    "url": "/d/trix2313-pjs-test/pjs?orgId=1&${__url_time_range}&${job_state:queryparam}&${user:queryparam}&${job_name:queryparam}&var-array=${__value.raw}&var-task=.*&var-jobid=.*"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "jobid"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Show job ${__value.raw}",
+                    "url": "/d/trix2313-pjs-test/pjs?orgId=1&${__url_time_range}&${job_state:queryparam}&${user:queryparam}&${job_name:queryparam}&var-jobid=${__value.raw}&var-array=.*&var-task=.*"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "running"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": "0"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "pending"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": "0"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 16,
+        "x": 0,
+        "y": 0
+      },
+      "id": 70,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "records"
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trixprometheus"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "topk(200, count by (plain_id, array_job_id, job_name, user, account) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n))",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "__auto",
+          "range": false,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trixprometheus"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "count by (plain_id, array_job_id) (\nlabel_replace(label_replace(\n  max by (jobid, array_job_id) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", jobstate=\"RUNNING\"}),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n)\nand on (plain_id, array_job_id)\ntopk(200, count by (plain_id, array_job_id, job_name, user, account) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n))",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "__auto",
+          "range": false,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trixprometheus"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "count by (plain_id, array_job_id) (\nlabel_replace(label_replace(\n  max by (jobid, array_job_id) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", jobstate=\"PENDING\"}),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n)\nand on (plain_id, array_job_id)\ntopk(200, count by (plain_id, array_job_id, job_name, user, account) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n))",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "__auto",
+          "range": false,
+          "refId": "C"
+        }
+      ],
+      "title": "Jobs and arrays",
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "Value #A": 5,
+              "Value #B": 6,
+              "Value #C": 7,
+              "account": 4,
+              "array_job_id": 0,
+              "job_name": 2,
+              "plain_id": 1,
+              "user": 3
+            },
+            "renameByName": {
+              "Value #A": "records",
+              "Value #B": "running",
+              "Value #C": "pending",
+              "array_job_id": "array",
+              "job_name": "name",
+              "plain_id": "jobid"
+            }
+          }
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trixprometheus"
+      },
+      "description": "Number of job records in each state over time, for the selection.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 30,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            }
+          },
+          "decimals": 0,
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "RUNNING"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "COMPLETED"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "dark-green",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "FAILED"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "id": 63,
+      "interval": "1m",
+      "maxDataPoints": 300,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "pluginVersion": "10.1.2",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trixprometheus"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "count by (jobstate) (max by (jobid, jobstate) (slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"}))",
+          "instant": false,
+          "legendFormat": "{{jobstate}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Jobs by state",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trixprometheus"
+      },
+      "description": "The jobs and array tasks that match the selection, one row per job record: at most 200, longest running first. Click a job ID to show only that record.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false,
+            "minWidth": 60
           },
           "mappings": [
             {
@@ -118,22 +445,39 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Value #C (sum)"
+              "options": "runtime"
             },
             "properties": [
               {
                 "id": "unit",
-                "value": "bytes"
+                "value": "dtdurations"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "jobid"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Show job ${__value.raw}",
+                    "url": "/d/trix2313-pjs-test/pjs?orgId=1&${__url_time_range}&${job_state:queryparam}&${user:queryparam}&${job_name:queryparam}&${array:queryparam}&${task:queryparam}&var-jobid=${__value.raw}"
+                  }
+                ]
               }
             ]
           }
         ]
       },
       "gridPos": {
-        "h": 13,
-        "w": 18,
+        "h": 11,
+        "w": 24,
         "x": 0,
-        "y": 0
+        "y": 10
       },
       "id": 59,
       "options": {
@@ -146,7 +490,13 @@
           ],
           "show": false
         },
-        "showHeader": true
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "runtime"
+          }
+        ]
       },
       "pluginVersion": "10.1.2",
       "targets": [
@@ -155,78 +505,59 @@
             "type": "prometheus",
             "uid": "trixprometheus"
           },
-          "disableTextWrap": false,
-          "editorMode": "builder",
-          "exemplar": false,
-          "expr": "slurm_job_info{jobid=~\"^($job_id)$\"}",
-          "format": "table",
-          "fullMetaSearch": false,
-          "includeNullMetadata": true,
-          "instant": true,
-          "legendFormat": "__auto",
-          "range": false,
-          "refId": "A",
-          "useBackend": false
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "trixprometheus"
-          },
-          "disableTextWrap": false,
-          "editorMode": "builder",
-          "exemplar": false,
-          "expr": "slurm_job_allocated_cores{jobid=~\"^($job_id)$\"}",
-          "format": "table",
-          "fullMetaSearch": false,
-          "hide": false,
-          "includeNullMetadata": true,
-          "instant": true,
-          "legendFormat": "__auto",
-          "range": false,
-          "refId": "B",
-          "useBackend": false
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "trixprometheus"
-          },
-          "disableTextWrap": false,
           "editorMode": "code",
           "exemplar": false,
-          "expr": "slurm_job_allocated_memory{jobid=~\"^($job_id)$\"} > 0",
+          "expr": "label_replace(label_replace(label_join(\n  (\n    max by (jobid, array_job_id, array_task_id, job_name, jobstate, user, account, partition, command) (slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, array_task_id, job_name, jobstate, user, account, partition, command) (slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})\n  ),\n  \"task\", \"_\", \"array_job_id\", \"array_task_id\"), \"task\", \"\", \"task\", \"_\"), \"task\", \"$1[..]\", \"task\", \"(.+_)\")\n* on (jobid) group_left ()\ntopk(200, max by (jobid) (slurm_job_runtime{jobid=~\"$jobid\"}) and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})",
           "format": "table",
-          "fullMetaSearch": false,
-          "hide": false,
-          "includeNullMetadata": true,
           "instant": true,
           "legendFormat": "__auto",
           "range": false,
-          "refId": "C",
-          "useBackend": false
+          "refId": "A"
         },
         {
           "datasource": {
             "type": "prometheus",
             "uid": "trixprometheus"
           },
-          "disableTextWrap": false,
-          "editorMode": "builder",
+          "editorMode": "code",
           "exemplar": false,
-          "expr": "slurm_job_allocated_gres{jobid=~\"^($job_id)$\", gres_type=\"gpu\"}",
+          "expr": "max without (instance) (slurm_job_allocated_cores{jobid=~\"$jobid\"})\nand on (jobid)\ntopk(200, max by (jobid) (slurm_job_runtime{jobid=~\"$jobid\"}) and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})",
           "format": "table",
-          "fullMetaSearch": false,
-          "hide": false,
-          "includeNullMetadata": true,
           "instant": true,
           "legendFormat": "__auto",
           "range": false,
-          "refId": "D",
-          "useBackend": false
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trixprometheus"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "max without (instance) (slurm_job_allocated_memory{jobid=~\"$jobid\"} > 0)\nand on (jobid)\ntopk(200, max by (jobid) (slurm_job_runtime{jobid=~\"$jobid\"}) and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "__auto",
+          "range": false,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trixprometheus"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "max without (instance) (slurm_job_allocated_gres{jobid=~\"$jobid\", gres_type=\"gpu\"})\nand on (jobid)\ntopk(200, max by (jobid) (slurm_job_runtime{jobid=~\"$jobid\"}) and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "__auto",
+          "range": false,
+          "refId": "D"
         }
       ],
-      "title": "Jobs Overview",
+      "title": "Job records (200 longest running)",
       "transformations": [
         {
           "id": "merge",
@@ -236,13 +567,11 @@
           "id": "groupBy",
           "options": {
             "fields": {
-              "Time": {
-                "aggregations": []
-              },
               "Value #A": {
                 "aggregations": [
-                  "sum"
-                ]
+                  "max"
+                ],
+                "operation": "aggregate"
               },
               "Value #B": {
                 "aggregations": [
@@ -274,7 +603,7 @@
                 ],
                 "operation": "aggregate"
               },
-              "group": {
+              "job_name": {
                 "aggregations": [
                   "lastNotNull"
                 ],
@@ -286,12 +615,6 @@
               },
               "jobstate": {
                 "aggregations": [
-                  "firstNotNull"
-                ],
-                "operation": "aggregate"
-              },
-              "oversubscribe": {
-                "aggregations": [
                   "lastNotNull"
                 ],
                 "operation": "aggregate"
@@ -302,14 +625,17 @@
                 ],
                 "operation": "aggregate"
               },
-              "user": {
+              "task": {
                 "aggregations": [
                   "lastNotNull"
                 ],
                 "operation": "aggregate"
               },
-              "workdir": {
-                "aggregations": []
+              "user": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
               }
             }
           }
@@ -317,45 +643,32 @@
         {
           "id": "organize",
           "options": {
-            "excludeByName": {
-              "Time": true,
-              "Value": true,
-              "__name__": true,
-              "exporter": true,
-              "group": true,
-              "hostname": true,
-              "instance": true,
-              "job": true,
-              "luna_group": true,
-              "oversubscribe": true,
-              "type": true,
-              "workdir": true
-            },
+            "excludeByName": {},
             "indexByName": {
-              "account (lastNotNull)": 3,
-              "command (lastNotNull)": 4,
-              "group (lastNotNull)": 2,
+              "Value #A (max)": 7,
+              "Value #B (sum)": 8,
+              "Value #C (sum)": 9,
+              "Value #D (sum)": 10,
+              "account (lastNotNull)": 4,
+              "command (lastNotNull)": 11,
+              "job_name (lastNotNull)": 2,
               "jobid": 0,
-              "jobstate (lastNotNull)": 5,
-              "oversubscribe (lastNotNull)": 6,
-              "partition (lastNotNull)": 7,
-              "user (lastNotNull)": 1
+              "jobstate (lastNotNull)": 6,
+              "partition (lastNotNull)": 5,
+              "task (lastNotNull)": 1,
+              "user (lastNotNull)": 3
             },
             "renameByName": {
-              "Time": "",
-              "Value #A (sum)": "gpus_allocated",
-              "Value #B (mean)": "allocated_cores",
+              "Value #A (max)": "runtime",
               "Value #B (sum)": "cores_allocated",
               "Value #C (sum)": "memory_allocated",
               "Value #D (sum)": "gpus_allocated",
               "account (lastNotNull)": "account",
               "command (lastNotNull)": "command",
-              "group (lastNotNull)": "group",
-              "jobstate": "state",
-              "jobstate (firstNotNull)": "state",
+              "job_name (lastNotNull)": "name",
               "jobstate (lastNotNull)": "state",
-              "oversubscribe (lastNotNull)": "oversubscribe",
               "partition (lastNotNull)": "partition",
+              "task (lastNotNull)": "task",
               "user (lastNotNull)": "user"
             }
           }
@@ -364,138 +677,12 @@
       "type": "table"
     },
     {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "trixprometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "fixedColor": "#7f7f7f",
-            "mode": "fixed"
-          },
-          "custom": {
-            "fillOpacity": 70,
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": false,
-            "lineWidth": 0,
-            "spanNulls": false
-          },
-          "mappings": [
-            {
-              "options": {
-                "COMPLETED": {
-                  "color": "dark-green",
-                  "index": 1
-                },
-                "FAILED": {
-                  "color": "red",
-                  "index": 2
-                },
-                "RUNNING": {
-                  "color": "green",
-                  "index": 0
-                }
-              },
-              "type": "value"
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 80
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 13,
-        "w": 6,
-        "x": 18,
-        "y": 0
-      },
-      "id": 63,
-      "options": {
-        "alignValue": "left",
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "mergeValues": true,
-        "rowHeight": 0.9,
-        "showValue": "auto",
-        "tooltip": {
-          "mode": "single",
-          "sort": "none"
-        }
-      },
-      "pluginVersion": "10.1.2",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "trixprometheus"
-          },
-          "disableTextWrap": false,
-          "editorMode": "builder",
-          "exemplar": false,
-          "expr": "slurm_job_info{jobid=~\"^($job_id)$\"}",
-          "format": "table",
-          "fullMetaSearch": false,
-          "includeNullMetadata": true,
-          "instant": false,
-          "legendFormat": "__auto",
-          "range": true,
-          "refId": "A",
-          "useBackend": false
-        }
-      ],
-      "title": "Jobs Overview",
-      "transformations": [
-        {
-          "id": "groupingToMatrix",
-          "options": {
-            "columnField": "jobid",
-            "emptyValue": "null",
-            "rowField": "Time",
-            "valueField": "jobstate"
-          }
-        },
-        {
-          "id": "convertFieldType",
-          "options": {
-            "conversions": [
-              {
-                "destinationType": "time",
-                "targetField": "Time\\jobid"
-              }
-            ],
-            "fields": {}
-          }
-        }
-      ],
-      "type": "state-timeline"
-    },
-    {
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 13
+        "y": 21
       },
       "id": 29,
       "panels": [],
@@ -574,7 +761,7 @@
         "h": 7,
         "w": 3,
         "x": 0,
-        "y": 14
+        "y": 22
       },
       "id": 61,
       "options": {
@@ -599,7 +786,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "(sum(\r\n        sum by (hostname) (avg_over_time(power_consumption_per_cpu_watts[$__range:]))\r\n        * \r\n        sum by (hostname) (\r\n            last_over_time(\r\n                (\r\n                    max without (instance) (slurm_job_allocated_cores{jobid=~\"^($job_id)$\",jobstate=\"RUNNING\"}) \r\n                    * on (jobid) group_left \r\n                    max by (jobid) (slurm_job_runtime{jobid=~\"^($job_id)$\",jobstate=\"RUNNING\"})\r\n                )\r\n                [$__range:]))\r\n) / 3600\r\n+\r\n(sum(\r\n        sum by (hostname) (avg_over_time(power_consumption_per_gpu_watts[$__range:]))\r\n        * \r\n        sum by (hostname) (\r\n            last_over_time(\r\n                (\r\n                    max without (instance) (slurm_job_allocated_gres{jobid=~\"^($job_id)$\",jobstate=\"RUNNING\",gres_type=\"gpu\"}) \r\n                    * on (jobid) group_left \r\n                    max by (jobid) (slurm_job_runtime{jobid=~\"^($job_id)$\",jobstate=\"RUNNING\"})\r\n                )\r\n                [$__range:]))\r\n) OR vector(0)) / 3600) * max(slurm_job_info{jobid=~\"^($job_id)$\",jobstate=\"RUNNING\"})",
+          "expr": "(sum(\r\n        sum by (hostname) (avg_over_time(power_consumption_per_cpu_watts[$__range:]))\r\n        * \r\n        sum by (hostname) (\r\n            last_over_time(\r\n                (\r\n                    max without (instance) ((slurm_job_allocated_cores{jobid=~\"$jobid\",jobstate=\"RUNNING\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})) \r\n                    * on (jobid) group_left \r\n                    max by (jobid) ((slurm_job_runtime{jobid=~\"$jobid\",jobstate=\"RUNNING\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}))\r\n                )\r\n                [$__range:]))\r\n) / 3600\r\n+\r\n(sum(\r\n        sum by (hostname) (avg_over_time(power_consumption_per_gpu_watts[$__range:]))\r\n        * \r\n        sum by (hostname) (\r\n            last_over_time(\r\n                (\r\n                    max without (instance) ((slurm_job_allocated_gres{jobid=~\"$jobid\",jobstate=\"RUNNING\",gres_type=\"gpu\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})) \r\n                    * on (jobid) group_left \r\n                    max by (jobid) ((slurm_job_runtime{jobid=~\"$jobid\",jobstate=\"RUNNING\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}))\r\n                )\r\n                [$__range:]))\r\n) OR vector(0)) / 3600) * max(slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\",jobstate=\"RUNNING\"})",
           "hide": false,
           "instant": false,
           "interval": "",
@@ -613,7 +800,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "(sum(\r\n        sum by (hostname) (avg_over_time(power_consumption_per_cpu_watts[$__range:]))\r\n        * \r\n        sum by (hostname) (last_over_time(slurm_job_total_cpu_seconds_total{jobid=~\"^($job_id)$\"}[$__range:]))\r\n) / 3600)* max(slurm_job_info{jobid=~\"^($job_id)$\",jobstate=\"RUNNING\"})",
+          "expr": "(sum(\r\n        sum by (hostname) (avg_over_time(power_consumption_per_cpu_watts[$__range:]))\r\n        * \r\n        sum by (hostname) (last_over_time((slurm_job_total_cpu_seconds_total{jobid=~\"$jobid\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})[$__range:]))\r\n) / 3600)* max(slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\",jobstate=\"RUNNING\"})",
           "hide": false,
           "instant": false,
           "interval": "",
@@ -627,7 +814,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "(sum(\r\n        sum by (hostname) (avg_over_time(power_consumption_per_gpu_watts[$__range:]))\r\n        * \r\n        sum by (hostname) (last_over_time(slurm_job_gpu_streaming_multiprocessor_seconds_total{jobid=~\"^($job_id)$\"}[$__range:]))\r\n) / 3600)* max(slurm_job_info{jobid=~\"^($job_id)$\",jobstate=\"RUNNING\"})\r\n",
+          "expr": "(sum(\r\n        sum by (hostname) (avg_over_time(power_consumption_per_gpu_watts[$__range:]))\r\n        * \r\n        sum by (hostname) (last_over_time((slurm_job_gpu_streaming_multiprocessor_seconds_total{jobid=~\"$jobid\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})[$__range:]))\r\n) / 3600)* max(slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\",jobstate=\"RUNNING\"})\r\n",
           "hide": false,
           "instant": false,
           "interval": "",
@@ -750,9 +937,10 @@
         "h": 7,
         "w": 21,
         "x": 3,
-        "y": 14
+        "y": 22
       },
       "id": 57,
+      "maxDataPoints": 300,
       "options": {
         "legend": {
           "calcs": [],
@@ -773,7 +961,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "(sum(\r\n        sum by (hostname) (avg_over_time(power_consumption_per_cpu_watts[$__range:]))\r\n        * \r\n        sum by (hostname) (\r\n            last_over_time(\r\n                (\r\n                    max without (instance) (slurm_job_allocated_cores{jobid=~\"^($job_id)$\",jobstate=\"RUNNING\"}) \r\n                    * on (jobid) group_left \r\n                    max by (jobid) (slurm_job_runtime{jobid=~\"^($job_id)$\",jobstate=\"RUNNING\"})\r\n                )\r\n                [$__range:]))\r\n) / 3600\r\n+\r\n(sum(\r\n        sum by (hostname) (avg_over_time(power_consumption_per_gpu_watts[$__range:]))\r\n        * \r\n        sum by (hostname) (\r\n            last_over_time(\r\n                (\r\n                    max without (instance) (slurm_job_allocated_gres{jobid=~\"^($job_id)$\",jobstate=\"RUNNING\",gres_type=\"gpu\"}) \r\n                    * on (jobid) group_left \r\n                    max by (jobid) (slurm_job_runtime{jobid=~\"^($job_id)$\",jobstate=\"RUNNING\"})\r\n                )\r\n                [$__range:]))\r\n) OR vector(0)) / 3600) * max(slurm_job_info{jobid=~\"^($job_id)$\",jobstate=\"RUNNING\"})",
+          "expr": "(sum(\r\n        sum by (hostname) (avg_over_time(power_consumption_per_cpu_watts[$__range:]))\r\n        * \r\n        sum by (hostname) (\r\n            last_over_time(\r\n                (\r\n                    max without (instance) ((slurm_job_allocated_cores{jobid=~\"$jobid\",jobstate=\"RUNNING\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})) \r\n                    * on (jobid) group_left \r\n                    max by (jobid) ((slurm_job_runtime{jobid=~\"$jobid\",jobstate=\"RUNNING\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}))\r\n                )\r\n                [$__range:]))\r\n) / 3600\r\n+\r\n(sum(\r\n        sum by (hostname) (avg_over_time(power_consumption_per_gpu_watts[$__range:]))\r\n        * \r\n        sum by (hostname) (\r\n            last_over_time(\r\n                (\r\n                    max without (instance) ((slurm_job_allocated_gres{jobid=~\"$jobid\",jobstate=\"RUNNING\",gres_type=\"gpu\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})) \r\n                    * on (jobid) group_left \r\n                    max by (jobid) ((slurm_job_runtime{jobid=~\"$jobid\",jobstate=\"RUNNING\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}))\r\n                )\r\n                [$__range:]))\r\n) OR vector(0)) / 3600) * max(slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\",jobstate=\"RUNNING\"})",
           "hide": false,
           "instant": false,
           "interval": "",
@@ -787,7 +975,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "(sum(\r\n        sum by (hostname) (avg_over_time(power_consumption_per_cpu_watts[$__range:]))\r\n        * \r\n        sum by (hostname) (last_over_time(slurm_job_total_cpu_seconds_total{jobid=~\"^($job_id)$\"}[$__range:]))\r\n) / 3600)* max(slurm_job_info{jobid=~\"^($job_id)$\",jobstate=\"RUNNING\"})",
+          "expr": "(sum(\r\n        sum by (hostname) (avg_over_time(power_consumption_per_cpu_watts[$__range:]))\r\n        * \r\n        sum by (hostname) (last_over_time((slurm_job_total_cpu_seconds_total{jobid=~\"$jobid\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})[$__range:]))\r\n) / 3600)* max(slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\",jobstate=\"RUNNING\"})",
           "hide": false,
           "instant": false,
           "interval": "",
@@ -801,7 +989,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "(sum(\r\n        sum by (hostname) (avg_over_time(power_consumption_per_gpu_watts[$__range:]))\r\n        * \r\n        sum by (hostname) (last_over_time(slurm_job_gpu_streaming_multiprocessor_seconds_total{jobid=~\"^($job_id)$\"}[$__range:]))\r\n) / 3600)* max(slurm_job_info{jobid=~\"^($job_id)$\",jobstate=\"RUNNING\"})\r\n",
+          "expr": "(sum(\r\n        sum by (hostname) (avg_over_time(power_consumption_per_gpu_watts[$__range:]))\r\n        * \r\n        sum by (hostname) (last_over_time((slurm_job_gpu_streaming_multiprocessor_seconds_total{jobid=~\"$jobid\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})[$__range:]))\r\n) / 3600)* max(slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\",jobstate=\"RUNNING\"})\r\n",
           "hide": false,
           "instant": false,
           "interval": "",
@@ -886,7 +1074,7 @@
         "h": 7,
         "w": 3,
         "x": 0,
-        "y": 21
+        "y": 29
       },
       "id": 60,
       "options": {
@@ -911,7 +1099,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "(\r\nsum(\r\n    sum by (hostname) (power_consumption_per_cpu_watts)\r\n    *\r\n    sum by (hostname) (slurm_job_allocated_cores{jobid=~\"^($job_id)$\", jobstate=\"RUNNING\"})\r\n    )\r\n+\r\n(sum(\r\n    sum by (hostname)(power_consumption_per_gpu_watts)\r\n    *\r\n    sum by (hostname) (slurm_job_allocated_gres{jobid=~\"^($job_id)$\", jobstate=\"RUNNING\", gres_type=\"gpu\"})\r\n    ) OR vector(0))\r\n)",
+          "expr": "(\r\nsum(\r\n    sum by (hostname) (power_consumption_per_cpu_watts)\r\n    *\r\n    sum by (hostname) ((slurm_job_allocated_cores{jobid=~\"$jobid\", jobstate=\"RUNNING\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}))\r\n    )\r\n+\r\n(sum(\r\n    sum by (hostname)(power_consumption_per_gpu_watts)\r\n    *\r\n    sum by (hostname) ((slurm_job_allocated_gres{jobid=~\"$jobid\", jobstate=\"RUNNING\", gres_type=\"gpu\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}))\r\n    ) OR vector(0))\r\n)",
           "hide": false,
           "instant": false,
           "interval": "1m",
@@ -925,7 +1113,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(\r\n    sum by (hostname) (power_consumption_per_cpu_watts)\r\n    *\r\n    sum by (hostname) (rate(slurm_job_total_cpu_seconds_total{jobid=~\"^($job_id)$\"}[$__rate_interval:]) )\r\n    )",
+          "expr": "sum(\r\n    sum by (hostname) (power_consumption_per_cpu_watts)\r\n    *\r\n    sum by (hostname) (rate((slurm_job_total_cpu_seconds_total{jobid=~\"$jobid\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})[$__rate_interval:]) )\r\n    )",
           "hide": false,
           "instant": false,
           "interval": "1m",
@@ -939,7 +1127,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(\r\n    sum by (hostname) (power_consumption_per_gpu_watts)\r\n    *\r\n    sum by (hostname)((max without (instance) (slurm_job_gpu_streaming_multiprocessor_usage > 0)) * on (jobid) group_left \r\n                    max by (jobid) (slurm_job_info{jobid=~\"^($job_id)$\",jobstate=\"RUNNING\"}))\r\n    )",
+          "expr": "sum(\r\n    sum by (hostname) (power_consumption_per_gpu_watts)\r\n    *\r\n    sum by (hostname)((max without (instance) (slurm_job_gpu_streaming_multiprocessor_usage > 0)) * on (jobid) group_left \r\n                    max by (jobid) (slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\",jobstate=\"RUNNING\"}))\r\n    )",
           "hide": false,
           "instant": false,
           "interval": "1m",
@@ -1062,9 +1250,10 @@
         "h": 7,
         "w": 21,
         "x": 3,
-        "y": 21
+        "y": 29
       },
       "id": 62,
+      "maxDataPoints": 300,
       "options": {
         "legend": {
           "calcs": [],
@@ -1085,7 +1274,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "(\r\nsum(\r\n    sum by (hostname) (power_consumption_per_cpu_watts)\r\n    *\r\n    sum by (hostname) (slurm_job_allocated_cores{jobid=~\"^($job_id)$\", jobstate=\"RUNNING\"})\r\n    )\r\n+\r\n(sum(\r\n    sum by (hostname)(power_consumption_per_gpu_watts)\r\n    *\r\n    sum by (hostname) (slurm_job_allocated_gres{jobid=~\"^($job_id)$\", jobstate=\"RUNNING\", gres_type=\"gpu\"})\r\n    ) OR vector(0))\r\n)",
+          "expr": "(\r\nsum(\r\n    sum by (hostname) (power_consumption_per_cpu_watts)\r\n    *\r\n    sum by (hostname) ((slurm_job_allocated_cores{jobid=~\"$jobid\", jobstate=\"RUNNING\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}))\r\n    )\r\n+\r\n(sum(\r\n    sum by (hostname)(power_consumption_per_gpu_watts)\r\n    *\r\n    sum by (hostname) ((slurm_job_allocated_gres{jobid=~\"$jobid\", jobstate=\"RUNNING\", gres_type=\"gpu\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}))\r\n    ) OR vector(0))\r\n)",
           "hide": false,
           "instant": false,
           "interval": "1m",
@@ -1099,7 +1288,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(\r\n    sum by (hostname) (power_consumption_per_cpu_watts)\r\n    *\r\n    sum by (hostname) (rate(slurm_job_total_cpu_seconds_total{jobid=~\"^($job_id)$\"}[$__rate_interval:]) )\r\n    )",
+          "expr": "sum(\r\n    sum by (hostname) (power_consumption_per_cpu_watts)\r\n    *\r\n    sum by (hostname) (rate((slurm_job_total_cpu_seconds_total{jobid=~\"$jobid\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})[$__rate_interval:]) )\r\n    )",
           "hide": false,
           "instant": false,
           "interval": "1m",
@@ -1113,7 +1302,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(\r\n    sum by (hostname) (power_consumption_per_gpu_watts)\r\n    *\r\n    sum by (hostname)((max without (instance) (slurm_job_gpu_streaming_multiprocessor_usage > 0)) * on (jobid) group_left \r\n                    max by (jobid) (slurm_job_info{jobid=~\"^($job_id)$\",jobstate=\"RUNNING\"}))\r\n    )",
+          "expr": "sum(\r\n    sum by (hostname) (power_consumption_per_gpu_watts)\r\n    *\r\n    sum by (hostname)((max without (instance) (slurm_job_gpu_streaming_multiprocessor_usage > 0)) * on (jobid) group_left \r\n                    max by (jobid) (slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\",jobstate=\"RUNNING\"}))\r\n    )",
           "hide": false,
           "instant": false,
           "interval": "1m",
@@ -1217,7 +1406,7 @@
         "h": 7,
         "w": 3,
         "x": 0,
-        "y": 28
+        "y": 36
       },
       "id": 55,
       "options": {
@@ -1242,7 +1431,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(avg by(jobid,hostname) (slurm_job_allocated_cores{jobid=~\"^($job_id)$\", jobstate=\"RUNNING\"})) ",
+          "expr": "sum(avg by(jobid,hostname) ((slurm_job_allocated_cores{jobid=~\"$jobid\", jobstate=\"RUNNING\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}))) ",
           "hide": false,
           "instant": false,
           "interval": "30s",
@@ -1256,7 +1445,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(slurm_job_total_cpu_seconds_total{jobid=~\"^($job_id)$\"}[$__rate_interval:])  ) ",
+          "expr": "sum(rate((slurm_job_total_cpu_seconds_total{jobid=~\"$jobid\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})[$__rate_interval:])  ) ",
           "hide": false,
           "instant": false,
           "interval": "30s",
@@ -1408,9 +1597,10 @@
         "h": 7,
         "w": 21,
         "x": 3,
-        "y": 28
+        "y": 36
       },
       "id": 31,
+      "maxDataPoints": 300,
       "options": {
         "legend": {
           "calcs": [
@@ -1432,7 +1622,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(avg by(jobid,hostname) (slurm_job_allocated_cores{jobid=~\"^($job_id)$\", jobstate=\"RUNNING\"})) ",
+          "expr": "sum(avg by(jobid,hostname) ((slurm_job_allocated_cores{jobid=~\"$jobid\", jobstate=\"RUNNING\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}))) ",
           "hide": false,
           "instant": false,
           "interval": "30s",
@@ -1446,7 +1636,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(slurm_job_user_cpu_seconds_total{jobid=~\"^($job_id)$\"}[$__rate_interval:])  ) ",
+          "expr": "sum(rate((slurm_job_user_cpu_seconds_total{jobid=~\"$jobid\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})[$__rate_interval:])  ) ",
           "hide": false,
           "instant": false,
           "interval": "30s",
@@ -1460,7 +1650,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(slurm_job_system_cpu_seconds_total{jobid=~\"^($job_id)$\"}[$__rate_interval:])  )",
+          "expr": "sum(rate((slurm_job_system_cpu_seconds_total{jobid=~\"$jobid\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})[$__rate_interval:])  )",
           "hide": false,
           "instant": false,
           "interval": "30s",
@@ -1550,7 +1740,7 @@
         "h": 7,
         "w": 3,
         "x": 0,
-        "y": 35
+        "y": 43
       },
       "id": 56,
       "options": {
@@ -1575,7 +1765,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(slurm_job_allocated_memory{jobid=~\"${job_id}\", jobstate=\"RUNNING\"} > 0)",
+          "expr": "sum((slurm_job_allocated_memory{jobid=~\"$jobid\", jobstate=\"RUNNING\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}) > 0)",
           "hide": false,
           "instant": false,
           "legendFormat": "memory_allocated",
@@ -1588,7 +1778,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(slurm_job_memory_bytes{jobid=~\"${job_id}\"})",
+          "expr": "sum((slurm_job_memory_bytes{jobid=~\"$jobid\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}))",
           "instant": false,
           "legendFormat": "memory_usage",
           "range": true,
@@ -1712,9 +1902,10 @@
         "h": 7,
         "w": 21,
         "x": 3,
-        "y": 35
+        "y": 43
       },
       "id": 2,
+      "maxDataPoints": 300,
       "options": {
         "legend": {
           "calcs": [
@@ -1738,7 +1929,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(slurm_job_memory_bytes{jobid=~\"${job_id}\"})",
+          "expr": "sum((slurm_job_memory_bytes{jobid=~\"$jobid\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}))",
           "instant": false,
           "legendFormat": "memory_usage",
           "range": true,
@@ -1750,7 +1941,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(slurm_job_allocated_memory{jobid=~\"${job_id}\", jobstate=\"RUNNING\"} ) > 0",
+          "expr": "sum((slurm_job_allocated_memory{jobid=~\"$jobid\", jobstate=\"RUNNING\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}) ) > 0",
           "hide": false,
           "instant": false,
           "legendFormat": "memory_allocated",
@@ -1837,7 +2028,7 @@
         "h": 7,
         "w": 3,
         "x": 0,
-        "y": 42
+        "y": 50
       },
       "id": 54,
       "options": {
@@ -1862,7 +2053,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum (slurm_job_allocated_gres{jobid=~\"^($job_id)$\", jobstate=\"RUNNING\", gres_type=\"gpu\"})",
+          "expr": "sum ((slurm_job_allocated_gres{jobid=~\"$jobid\", jobstate=\"RUNNING\", gres_type=\"gpu\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}))",
           "hide": false,
           "instant": false,
           "legendFormat": "gpu_allocated",
@@ -1876,7 +2067,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "sum(\r\n  rate(\r\n    label_replace(\r\n      {__name__=~\"slurm_job_gpu_.*_seconds_total\", jobid=~\"^($job_id)$\"},\r\n      \"metric\", \"$1\", \"__name__\", \"(.*)\"\r\n    )[$__rate_interval:]\r\n  )\r\n)",
+          "expr": "sum(\r\n  rate(\r\n    label_replace(\r\n      ({__name__=~\"slurm_job_gpu_.*_seconds_total\", jobid=~\"$jobid\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}),\r\n      \"metric\", \"$1\", \"__name__\", \"(.*)\"\r\n    )[$__rate_interval:]\r\n  )\r\n)",
           "hide": false,
           "instant": false,
           "interval": "30s",
@@ -1990,9 +2181,10 @@
         "h": 7,
         "w": 21,
         "x": 3,
-        "y": 42
+        "y": 50
       },
       "id": 47,
+      "maxDataPoints": 300,
       "options": {
         "legend": {
           "calcs": [
@@ -2014,7 +2206,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum (slurm_job_allocated_gres{jobid=~\"^($job_id)$\", jobstate=\"RUNNING\", gres_type=\"gpu\"})",
+          "expr": "sum ((slurm_job_allocated_gres{jobid=~\"$jobid\", jobstate=\"RUNNING\", gres_type=\"gpu\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}))",
           "hide": false,
           "instant": false,
           "interval": "",
@@ -2029,7 +2221,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "sum(\r\n  rate(\r\n    label_replace(\r\n      {__name__=~\"slurm_job_gpu_.*_seconds_total\", jobid=~\"^($job_id)$\"},\r\n      \"metric\", \"$1\", \"__name__\", \"(.*)\"\r\n    )[$__rate_interval:]\r\n  )\r\n)",
+          "expr": "sum(\r\n  rate(\r\n    label_replace(\r\n      ({__name__=~\"slurm_job_gpu_.*_seconds_total\", jobid=~\"$jobid\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}),\r\n      \"metric\", \"$1\", \"__name__\", \"(.*)\"\r\n    )[$__rate_interval:]\r\n  )\r\n)",
           "hide": false,
           "instant": false,
           "interval": "30s",
@@ -2087,7 +2279,7 @@
         "h": 7,
         "w": 3,
         "x": 0,
-        "y": 49
+        "y": 57
       },
       "id": 53,
       "options": {
@@ -2113,7 +2305,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "sum ({__name__=~\"slurm_job_gpu_.*_mem_bytes\", jobid=~\"^($job_id)$\"}>0)\r\n",
+          "expr": "sum (({__name__=~\"slurm_job_gpu_.*_mem_bytes\", jobid=~\"$jobid\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})>0)\r\n",
           "hide": false,
           "instant": false,
           "legendFormat": "gpu_memory_usage",
@@ -2194,9 +2386,10 @@
         "h": 7,
         "w": 21,
         "x": 3,
-        "y": 49
+        "y": 57
       },
       "id": 52,
+      "maxDataPoints": 300,
       "options": {
         "legend": {
           "calcs": [
@@ -2218,7 +2411,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum ({__name__=~\"slurm_job_gpu_.*_mem_bytes\", jobid=~\"^($job_id)$\"}>0)\r\n",
+          "expr": "sum (({__name__=~\"slurm_job_gpu_.*_mem_bytes\", jobid=~\"$jobid\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})>0)\r\n",
           "hide": false,
           "instant": false,
           "interval": "",
@@ -2330,9 +2523,10 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 56
+        "y": 64
       },
       "id": 3,
+      "maxDataPoints": 300,
       "options": {
         "legend": {
           "calcs": [
@@ -2354,7 +2548,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(slurm_job_reads{jobid=~\"^($job_id)$\"}[$__rate_interval:]) )",
+          "expr": "sum(rate((slurm_job_reads{jobid=~\"$jobid\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})[$__rate_interval:]) )",
           "instant": false,
           "interval": "30s",
           "legendFormat": "reads",
@@ -2367,7 +2561,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(slurm_job_writes{jobid=~\"^($job_id)$\"}[$__rate_interval:]) )",
+          "expr": "sum(rate((slurm_job_writes{jobid=~\"$jobid\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})[$__rate_interval:]) )",
           "hide": false,
           "instant": false,
           "interval": "30s",
@@ -2463,9 +2657,10 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 56
+        "y": 64
       },
       "id": 4,
+      "maxDataPoints": 300,
       "options": {
         "legend": {
           "calcs": [
@@ -2487,7 +2682,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(slurm_job_read_bytes{jobid=~\"^($job_id)$\"}[$__rate_interval:])  )",
+          "expr": "sum(rate((slurm_job_read_bytes{jobid=~\"$jobid\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})[$__rate_interval:])  )",
           "instant": false,
           "interval": "30s",
           "legendFormat": "bytes_read",
@@ -2500,7 +2695,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(slurm_job_write_bytes{jobid=~\"^($job_id)$\"}[$__rate_interval:]))",
+          "expr": "sum(rate((slurm_job_write_bytes{jobid=~\"$jobid\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})[$__rate_interval:]))",
           "hide": false,
           "instant": false,
           "interval": "30s",
@@ -2514,7 +2709,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(slurm_job_cancelled_write_bytes{jobid=~\"^($job_id)$\"}[$__rate_interval:]) )",
+          "expr": "sum(rate((slurm_job_cancelled_write_bytes{jobid=~\"$jobid\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})[$__rate_interval:]) )",
           "hide": false,
           "instant": false,
           "interval": "30s",
@@ -2557,6 +2752,7 @@
         "type": "datasource"
       },
       {
+        "allValue": ".*",
         "current": {
           "selected": true,
           "text": [
@@ -2566,29 +2762,19 @@
             "$__all"
           ]
         },
-        "datasource": {
-          "type": "prometheus",
-          "uid": "trixprometheus"
-        },
-        "definition": "label_values(slurm_job_info_latest,jobstate)",
-        "description": "Job State",
+        "description": "Slurm job state. Filters the two tables and Jobs by state.",
         "hide": 0,
         "includeAll": true,
         "label": "Job State",
         "multi": true,
         "name": "job_state",
         "options": [],
-        "query": {
-          "query": "label_values(slurm_job_info_latest,jobstate)",
-          "refId": "PrometheusVariableQueryEditor-VariableQuery"
-        },
-        "refresh": 1,
-        "regex": "",
+        "query": "PENDING,CONFIGURING,RUNNING,SUSPENDED,COMPLETING,COMPLETED,CANCELLED,FAILED,TIMEOUT,NODE_FAIL,PREEMPTED,BOOT_FAIL,DEADLINE,OUT_OF_MEMORY,REQUEUED,REQUEUE_HOLD,REQUEUE_FED,RESIZING,RESV_DEL_HOLD,REVOKED,SIGNALING,SPECIAL_EXIT,STAGE_OUT,STOPPED",
         "skipUrlSync": false,
-        "sort": 0,
-        "type": "query"
+        "type": "custom"
       },
       {
+        "allValue": ".*",
         "current": {
           "selected": true,
           "text": [
@@ -2602,23 +2788,107 @@
           "type": "prometheus",
           "uid": "trixprometheus"
         },
-        "definition": "label_values(slurm_job_info{jobstate=~\"$job_state\"},jobid)",
-        "description": "Job ID",
+        "definition": "label_values(slurm_job_info,user)",
+        "description": "Job owner",
         "hide": 0,
         "includeAll": true,
-        "label": "Job ID",
+        "label": "User",
         "multi": true,
-        "name": "job_id",
+        "name": "user",
         "options": [],
         "query": {
-          "query": "label_values(slurm_job_info{jobstate=~\"$job_state\"},jobid)",
+          "query": "label_values(slurm_job_info,user)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
         "refresh": 2,
         "regex": "",
         "skipUrlSync": false,
-        "sort": 4,
+        "sort": 1,
         "type": "query"
+      },
+      {
+        "current": {
+          "selected": false,
+          "text": ".*",
+          "value": ".*"
+        },
+        "description": "Regular expression on the job name, for example run42-.*",
+        "hide": 0,
+        "label": "Job name",
+        "name": "job_name",
+        "options": [
+          {
+            "selected": true,
+            "text": ".*",
+            "value": ".*"
+          }
+        ],
+        "query": ".*",
+        "skipUrlSync": false,
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "selected": false,
+          "text": ".*",
+          "value": ".*"
+        },
+        "description": "Array job ID, as in squeue: 1117 for 1117_8. Several: 1117|1250",
+        "hide": 0,
+        "label": "Array",
+        "name": "array",
+        "options": [
+          {
+            "selected": true,
+            "text": ".*",
+            "value": ".*"
+          }
+        ],
+        "query": ".*",
+        "skipUrlSync": false,
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "selected": false,
+          "text": ".*",
+          "value": ".*"
+        },
+        "description": "Array task ID: 8 for 1117_8. Several: 8|9",
+        "hide": 0,
+        "label": "Task",
+        "name": "task",
+        "options": [
+          {
+            "selected": true,
+            "text": ".*",
+            "value": ".*"
+          }
+        ],
+        "query": ".*",
+        "skipUrlSync": false,
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "selected": false,
+          "text": ".*",
+          "value": ".*"
+        },
+        "description": "Internal Slurm job ID; every array task has its own. Several: 1125|1126",
+        "hide": 0,
+        "label": "Job ID",
+        "name": "jobid",
+        "options": [
+          {
+            "selected": true,
+            "text": ".*",
+            "value": ".*"
+          }
+        ],
+        "query": ".*",
+        "skipUrlSync": false,
+        "type": "textbox"
       },
       {
         "datasource": {
@@ -2634,7 +2904,7 @@
     ]
   },
   "time": {
-    "from": "now-24h",
+    "from": "now-1h",
     "to": "now"
   },
   "timepicker": {},
