@@ -40,6 +40,19 @@
         dest: '{{ trixd_luna_delegate_password_file }}'
         mode: '0600'
 
+    - name: Ensure the node account password location exists
+      file:
+        path: '{{ trixd_node_password_file | dirname }}'
+        state: directory
+        mode: '0700'
+
+    - name: Copy the node account password from sync
+      copy:
+        remote_src: true
+        src: '{{ trix_sync }}/trixd/{{ trixd_node_password_file | basename }}'
+        dest: '{{ trixd_node_password_file }}'
+        mode: '0600'
+
 # Only what is outside the package: a directory where the daemon link goes stops the link.
 - name: Create the trixd tree
   file:
@@ -147,6 +160,15 @@
         delegate: true
   when: primary | default(True)
 
+# Only generated here: the account is made once trixd answers, and that task and the
+# image renders read the file, as they also run where these tasks do not.
+- name: Generate or get the node account password from /etc/trinity/passwords
+  set_fact:
+    trixd_node_password: "{{ lookup('password',
+                             trixd_node_password_file,
+                             chars='ascii_letters,digits,hexdigits') }}"
+  no_log: true
+
 # trixd's own PAM service: system-auth's auth and account lines, with pam_sss held to the trixd
 # domain the sssd role adds; the required account line refuses a name that domain cannot find.
 - name: Add the trixd PAM service
@@ -212,6 +234,13 @@
       copy:
         remote_src: true
         src: '{{ trixd_luna_delegate_password_file }}'
+        dest: '{{ trix_sync }}/trixd/'
+        mode: '0600'
+
+    - name: Add the node account password to sync
+      copy:
+        remote_src: true
+        src: '{{ trixd_node_password_file }}'
         dest: '{{ trix_sync }}/trixd/'
         mode: '0600'
 

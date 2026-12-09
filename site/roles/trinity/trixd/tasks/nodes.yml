@@ -1,5 +1,18 @@
 ---
 # The node's trixd.ini, beside its luna.ini, under the same conditions as luna2's nodes.yml.
+# It names the node account, never the daemon's own: the password is read, not generated,
+# so an image cannot carry one trixd has never been given.
+
+- name: Fail plainly when the node account was never made
+  fail:
+    msg: >-
+      {{ trixd_node_password_file }} is missing. It holds the password of the trixd
+      account a node signs in with; run controller.yml on this controller first.
+  when:
+    - trix_local is defined
+    - (on_controller | default(False) and image_path is defined)
+      or in_image | default(False) or on_node | default(False)
+    - trixd_node_password_file is not file
 
 - name: Render node trixd.ini into the image
   when:
@@ -14,7 +27,7 @@
 
     - name: Render node trixd.ini in the image
       template:
-        src: trixd-client.ini.j2
+        src: trixd-node.ini.j2
         dest: '{{ image_path }}/{{ trixd_node_config_dir }}/trixd.ini'
         owner: root
         group: root
@@ -32,7 +45,7 @@
 
     - name: Render node trixd.ini
       template:
-        src: trixd-client.ini.j2
+        src: trixd-node.ini.j2
         dest: '{{ trixd_node_config_dir }}/trixd.ini'
         owner: root
         group: root
