@@ -50,7 +50,7 @@
     - not ((luna_image_raw.stdout | from_json).kerneloptions | default('', true)) is search('(^| )console=')
 
 - name: Kernel version in image
-  shell: "find {{ luna_image_path }}/lib/modules -name modules.dep | awk -F 'modules/' '{ print $2 }' | awk -F '/modules' '{ print $1 }' | grep -v '+debug' | sort | tail -n1 | grep -v '^$' || ls {{ luna_image_path }}/lib/modules | grep -v '+debug' | sort | tail -n1"
+  shell: "find {{ luna_image_path }}/lib/modules -name modules.dep | awk -F 'modules/' '{ print $2 }' | awk -F '/modules' '{ print $1 }' | grep -v '+debug' | sort -V | tail -n1 | grep -v '^$' || ls {{ luna_image_path }}/lib/modules | grep -v '+debug' | sort -V | tail -n1"
   register: kernel_version
   changed_when: false
 
