@@ -1,8 +1,121 @@
 #!{{ trix_local }}/python/bin/python3.10
 # -*- coding: utf-8 -*-
+import getopt
+import json
 import re
+import subprocess
 import sys
+import syslog
 from pcs.app import main
+from pcs.cli.common import parse_args
+
+GATED = (('node', 'standby'), ('cluster', 'stop'), ('resource', 'move'),
+         ('resource', 'move-with-constraint'), ('resource', 'ban'), ('resource', 'relocate', 'run'))
+SKIP_FLAG = '--skip-drbd-check'
+# Top tier of the ocf:linbit:drbd default adjust_master_score; our resources do not override it.
+TOP_SCORE = 10000
+
+def drbd_refusals(status: list[dict], local: str, members: list[str], scores: dict[str, dict[str, str]],
+                  targets: list[str] | None, top: int, configured: list[str]) -> list[str]:
+    """One line per failed DRBD condition that makes a switchover unsafe; empty means safe."""
+    def conn_to(res: dict, node: str) -> dict:
+        missing = {'connection-state': 'missing', 'peer-role': 'Unknown', 'paths': [], 'peer_devices': []}
+        return next((c for c in res['connections'] if c['name'] == node), missing)
+    def role(res: dict, node: str) -> str:
+        return res['role'] if node == local else conn_to(res, node)['peer-role']
+    up = [res['name'] for res in status]
+    reasons = ['%s: configured but not running on this node' % name for name in configured if name not in up]
+    if not reasons and targets and all(role(res, node) == 'Secondary' for res in status for node in targets):
+        return []
+    for res in status:
+        checks = [('local disk', d['disk-state'], 'UpToDate') for d in res['devices']]
+        checks += [('peer ' + c['name'], 'not a cluster member', 'a cluster member')
+                   for c in res['connections'] if c['name'] not in members]
+        for node in [m for m in members if m != local]:
+            conn = conn_to(res, node)
+            checks.append(('connection to ' + node, conn['connection-state'], 'Connected'))
+            checks += [('network path to ' + node, 'up' if p['established'] else 'down', 'up') for p in conn['paths']]
+            for dev in conn['peer_devices']:
+                checks += [('replication to ' + node, dev['replication-state'], 'Established'),
+                           ('peer disk on ' + node, dev['peer-disk-state'], 'UpToDate'),
+                           ('out-of-sync with ' + node, dev['out-of-sync'], 0)]
+        roles = {node: role(res, node) for node in members}
+        checks += [('role of ' + node, r, 'known') for node, r in roles.items() if r == 'Unknown']
+        primaries = [node for node, r in roles.items() if r == 'Primary']
+        if len(primaries) != 1:
+            checks.append(('Primary', ' and '.join(primaries) or 'none', 'exactly one'))
+        checks += [('master score on ' + node, scores.get(res['name'], {}).get(node, 'missing'), str(top)) for node in members]
+        reasons += ['%s: %s is %s (need %s)' % (res['name'], what, got, need) for what, got, need in checks if got != need]
+    return reasons
+
+def _run(*cmd: str, check: bool = True) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=10, check=check)
+
+def gated_command(args: list[str]) -> tuple[tuple[str, ...] | None, set[str] | None]:
+    words = parse_args.filter_out_options(args)
+    cmd = next((g for g in GATED if tuple(words[:len(g)]) == g), None)
+    args = args if '--' in args else parse_args.filter_out_non_option_negative_numbers(args)[0]
+    try:
+        # Same parse as pcs main(), so abbreviated long options resolve as pcs resolves them.
+        opts = {o for o, _ in getopt.gnu_getopt([re.sub('^--wait=.*', '--wait', a) for a in args],
+                                               parse_args.PCS_SHORT_OPTIONS, parse_args.PCS_LONG_OPTIONS)[0]}
+    except getopt.GetoptError:
+        # pcs rejects these options itself and exits with its usage text.
+        return None, None
+    # -f works on a file and --help only prints usage: neither changes the running cluster.
+    return (None, None) if cmd is None or opts & {'-f', '-h', '--help'} else (cmd, opts)
+
+def drbd_gate(argv: list[str]) -> None:
+    skip = SKIP_FLAG in argv
+    argv[:] = [a for a in argv if a != SKIP_FLAG]
+    cmd, opts = gated_command(argv[1:])
+    if cmd is None:
+        return
+    if skip:
+        msg = "DRBD check skipped by %s for 'pcs %s'" % (SKIP_FLAG, ' '.join(argv[1:]))
+        print('Warning: ' + msg, file=sys.stderr)
+        syslog.syslog(syslog.LOG_WARNING, msg)
+        return
+    heading = 'DRBD replication is not healthy.'
+    try:
+        try:
+            configured = _run('/usr/sbin/drbdadm', 'sh-resources').stdout.split()
+        except FileNotFoundError:
+            configured = []
+        try:
+            status = json.loads(_run('/usr/sbin/drbdsetup', 'status', '--json').stdout)
+        except FileNotFoundError:
+            if configured:
+                raise
+            status = []
+        if not configured and not status:
+            # No DRBD on this cluster (iSCSI or a direct disk): nothing to check, and nothing to say.
+            return
+        nodes = _run('/usr/sbin/crm_node', '-p', check=False)
+        if nodes.returncode:
+            # Without local Pacemaker there are no members or scores to judge by; standby, move and ban fail in pcs itself.
+            print('Warning: DRBD check skipped: Pacemaker does not answer on this node', file=sys.stderr)
+            return
+        members, local = nodes.stdout.split(), _run('/usr/sbin/crm_node', '-n').stdout.strip()
+        scores = {}
+        for res in status:
+            found = _run('/usr/sbin/attrd_updater', '-Q', '-A', '-n', 'master-DRBD-' + res['name'], check=False).stdout
+            scores[res['name']] = dict(re.findall(r'host="([^"]*)" value="([^"]*)"', found))
+        if cmd[0] == 'resource':
+            targets = None
+        elif '--all' in opts:
+            targets = members
+        else:
+            targets = parse_args.filter_out_options(argv[1:])[2:] or [local]
+        reasons = drbd_refusals(status, local, members, scores, targets, TOP_SCORE, configured)
+    except (subprocess.SubprocessError, OSError, ValueError, KeyError, TypeError) as err:
+        heading, reasons = 'the DRBD state could not be confirmed.', [str(err)]
+    if reasons:
+        print("Error: 'pcs %s' refused: %s" % (' '.join(cmd), heading), *('  ' + r for r in reasons),
+              "Nothing was changed. Check 'drbdadm status'. To proceed anyway: " + SKIP_FLAG, sep='\n', file=sys.stderr)
+        sys.exit(1)
+
 if __name__ == '__main__':
     sys.argv[0] = re.sub(r'(-script\.pyw|\.exe)?$', '', sys.argv[0])
+    drbd_gate(sys.argv)
     sys.exit(main())
