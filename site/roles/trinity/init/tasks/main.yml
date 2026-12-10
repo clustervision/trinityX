@@ -4,6 +4,21 @@
 # Keep in mind that this role applies to the controllers
 # as well as compute nodes and images
 
+# The installer's log holds what the tasks print. It is on the host that runs the
+# playbook, so on a node or in an image there is none to find.
+- name: Check for the installer's log
+  stat:
+    path: "{{ lookup('ansible.builtin.config', 'DEFAULT_LOG_PATH') | default('', true) }}"
+  register: init_installer_log
+  tags: always
+
+- name: Keep the installer's log to root
+  file:
+    path: '{{ init_installer_log.stat.path }}'
+    mode: '0600'
+  when: init_installer_log.stat.exists
+  tags: always
+
 - name: Playbook state
   ansible.builtin.include_tasks:
     file: playbook-state.yml
