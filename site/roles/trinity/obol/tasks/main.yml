@@ -1,6 +1,10 @@
 ---
 # tasks file for obol
 #
+- name: Load airgap variables
+  include_vars: "airgap/main.yaml"
+  when: is_airgap | default(False)
+
 - block:
   - name: Generate openldap root password and save it to /etc/trinity/passwords
     set_fact:
@@ -39,13 +43,61 @@
   delay: "{{ rpm_delay | default(15) }}"
   tags: install-only
 
-- name: Install obol to /usr/local/sbin
-  template:
-    src: 'obol.j2'
-    dest: '/usr/local/sbin/obol'
-    owner: 'root'
-    group: 'root'
-    mode: '0750'
+# The package carries obol for both directory servers; the one in use is linked as obol.
+- block:
+  - name: Install obol
+    ansible.builtin.pip:
+      name: '{{ obol_noarch_pip_repository }}/{{ obol_pip }}'
+      virtualenv: '{{ trix_local }}/python'
+      extra_args: --upgrade
+    tags: install-only
+
+  - name: Get python libdir
+    shell: "echo {{ trix_local }}/python/lib/python*"
+    register: obol_python_dir
+    changed_when: false
+
+  - name: Create symlink from site-packages/obol to the obol dir
+    file:
+      src: '{{ obol_python_dir.stdout }}/site-packages/obol'
+      dest: '{{ trix_local }}/obol'
+      state: link
+      force: true
+
+  - name: Ensuring both obol programs are executable by root alone
+    file:
+      path: '{{ trix_local }}/obol/{{ item }}'
+      owner: 'root'
+      group: 'root'
+      mode: '0750'
+    with_items:
+      - obol_ds389.py
+      - obol_openldap.py
+
+  - name: Link obol to the program of the directory server in use
+    file:
+      src: "{{ trix_local }}/obol/obol_{{ 'ds389' if obol_use_ds389 else 'openldap' }}.py"
+      dest: '/usr/local/sbin/obol'
+      state: link
+      force: true
+
+  # Until the role's own copy of the program goes, an installation without the package still
+  # gets an obol: never silently, as that copy no longer receives fixes.
+  rescue:
+  - name: WARNING - obol could not be installed from its package, the role's own copy is used
+    debug:
+      msg: >-
+        '{{ ansible_failed_task.name }}' failed: {{ ansible_failed_result.msg | default(ansible_failed_result) }}.
+        /usr/local/sbin/obol is now the copy of obol in this role, which no longer receives fixes.
+        Run this role again once {{ obol_noarch_pip_repository }}/{{ obol_pip }} can be installed.
+
+  - name: Install obol to /usr/local/sbin
+    template:
+      src: 'obol.j2'
+      dest: '/usr/local/sbin/obol'
+      owner: 'root'
+      group: 'root'
+      mode: '0750'
 
 - name: Ensuring bash completion path exists
   file:
