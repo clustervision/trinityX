@@ -15,18 +15,22 @@ SKIP_FLAG = '--skip-drbd-check'
 # Top tier of the ocf:linbit:drbd default adjust_master_score; our resources do not override it.
 TOP_SCORE = 10000
 
-def drbd_refusals(status, local, members, scores, targets, top):
+def drbd_refusals(status: list[dict], local: str, members: list[str], scores: dict[str, dict[str, str]],
+                  targets: list[str] | None, top: int, configured: list[str]) -> list[str]:
     """One line per failed DRBD condition that makes a switchover unsafe; empty means safe."""
-    def conn_to(res, node):
+    def conn_to(res: dict, node: str) -> dict:
         missing = {'connection-state': 'missing', 'peer-role': 'Unknown', 'paths': [], 'peer_devices': []}
         return next((c for c in res['connections'] if c['name'] == node), missing)
-    def role(res, node):
+    def role(res: dict, node: str) -> str:
         return res['role'] if node == local else conn_to(res, node)['peer-role']
-    if targets and all(role(res, node) == 'Secondary' for res in status for node in targets):
+    up = [res['name'] for res in status]
+    reasons = ['%s: configured but not running on this node' % name for name in configured if name not in up]
+    if not reasons and targets and all(role(res, node) == 'Secondary' for res in status for node in targets):
         return []
-    reasons = []
     for res in status:
         checks = [('local disk', d['disk-state'], 'UpToDate') for d in res['devices']]
+        checks += [('peer ' + c['name'], 'not a cluster member', 'a cluster member')
+                   for c in res['connections'] if c['name'] not in members]
         for node in [m for m in members if m != local]:
             conn = conn_to(res, node)
             checks.append(('connection to ' + node, conn['connection-state'], 'Connected'))
@@ -44,10 +48,10 @@ def drbd_refusals(status, local, members, scores, targets, top):
         reasons += ['%s: %s is %s (need %s)' % (res['name'], what, got, need) for what, got, need in checks if got != need]
     return reasons
 
-def _run(*cmd, check=True):
+def _run(*cmd: str, check: bool = True) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, capture_output=True, text=True, timeout=10, check=check)
 
-def gated_command(args):
+def gated_command(args: list[str]) -> tuple[tuple[str, ...] | None, set[str] | None]:
     words = parse_args.filter_out_options(args)
     cmd = next((g for g in GATED if tuple(words[:len(g)]) == g), None)
     args = args if '--' in args else parse_args.filter_out_non_option_negative_numbers(args)[0]
@@ -56,10 +60,12 @@ def gated_command(args):
         opts = {o for o, _ in getopt.gnu_getopt([re.sub('^--wait=.*', '--wait', a) for a in args],
                                                parse_args.PCS_SHORT_OPTIONS, parse_args.PCS_LONG_OPTIONS)[0]}
     except getopt.GetoptError:
+        # pcs rejects these options itself and exits with its usage text.
         return None, None
+    # -f works on a file and --help only prints usage: neither changes the running cluster.
     return (None, None) if cmd is None or opts & {'-f', '-h', '--help'} else (cmd, opts)
 
-def drbd_gate(argv):
+def drbd_gate(argv: list[str]) -> None:
     skip = SKIP_FLAG in argv
     argv[:] = [a for a in argv if a != SKIP_FLAG]
     cmd, opts = gated_command(argv[1:])
@@ -70,25 +76,42 @@ def drbd_gate(argv):
         print('Warning: ' + msg, file=sys.stderr)
         syslog.syslog(syslog.LOG_WARNING, msg)
         return
+    heading = 'DRBD replication is not healthy.'
     try:
-        status = json.loads(_run('drbdsetup', 'status', '--json').stdout)
-        nodes = _run('crm_node', '-p', check=False)
-        if not status or nodes.returncode:
+        try:
+            configured = _run('/usr/sbin/drbdadm', 'sh-resources').stdout.split()
+        except FileNotFoundError:
+            configured = []
+        try:
+            status = json.loads(_run('/usr/sbin/drbdsetup', 'status', '--json').stdout)
+        except FileNotFoundError:
+            if configured:
+                raise
+            status = []
+        if not configured and not status:
+            # No DRBD on this cluster (iSCSI or a direct disk): nothing to check, and nothing to say.
             return
-        members, local = nodes.stdout.split(), _run('crm_node', '-n').stdout.strip()
-        for name in sorted({c['name'] for res in status for c in res['connections']} - set(members)):
-            print('DRBD check skipped: %s is not a cluster member' % name, file=sys.stderr)
-        scores = dict((res['name'], dict(re.findall(r'host="([^"]*)" value="([^"]*)"', _run(
-            'attrd_updater', '-Q', '-A', '-n', 'master-DRBD-' + res['name'], check=False).stdout))) for res in status)
-        targets = None if cmd[0] == 'resource' else members if '--all' in opts else (
-            parse_args.filter_out_options(argv[1:])[2:] or [local])
-        reasons = drbd_refusals(status, local, members, scores, targets, TOP_SCORE)
-    except FileNotFoundError:
-        return
+        nodes = _run('/usr/sbin/crm_node', '-p', check=False)
+        if nodes.returncode:
+            # Without local Pacemaker there are no members or scores to judge by; standby, move and ban fail in pcs itself.
+            print('Warning: DRBD check skipped: Pacemaker does not answer on this node', file=sys.stderr)
+            return
+        members, local = nodes.stdout.split(), _run('/usr/sbin/crm_node', '-n').stdout.strip()
+        scores = {}
+        for res in status:
+            found = _run('/usr/sbin/attrd_updater', '-Q', '-A', '-n', 'master-DRBD-' + res['name'], check=False).stdout
+            scores[res['name']] = dict(re.findall(r'host="([^"]*)" value="([^"]*)"', found))
+        if cmd[0] == 'resource':
+            targets = None
+        elif '--all' in opts:
+            targets = members
+        else:
+            targets = parse_args.filter_out_options(argv[1:])[2:] or [local]
+        reasons = drbd_refusals(status, local, members, scores, targets, TOP_SCORE, configured)
     except (subprocess.SubprocessError, OSError, ValueError, KeyError, TypeError) as err:
-        reasons = ['could not confirm DRBD state: %s' % err]
+        heading, reasons = 'the DRBD state could not be confirmed.', [str(err)]
     if reasons:
-        print("Error: 'pcs %s' refused: DRBD replication is not healthy." % ' '.join(cmd), *('  ' + r for r in reasons),
+        print("Error: 'pcs %s' refused: %s" % (' '.join(cmd), heading), *('  ' + r for r in reasons),
               "Nothing was changed. Check 'drbdadm status'. To proceed anyway: " + SKIP_FLAG, sep='\n', file=sys.stderr)
         sys.exit(1)
 
