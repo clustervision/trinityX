@@ -118,27 +118,31 @@
     when: 
       - ha | default(False)
 
-  - name: Fetch list of private keys
-    find:
-      paths: "{{ ssl_cert_path }}"
-      patterns: '*.key'
-      excludes: "{{ ssl_cert_secret_vaults }}"
-    register: ssl_private_keys
-
   - name: Restrict access permissions to the private keys
     file:
-      path: '{{ item.path }}'
+      path: '{{ item }}'
       mode: 0640
-    with_items: "{{ ssl_private_keys.files }}"
+    with_items:
+      - '{{ ssl_ca_key }}'
+      - '{{ ssl_cert_path }}/{{ ansible_fqdn }}.key'
 
+  # Other roles keep their own secrets in this directory and state their own
+  # ownership; this role only owns what it wrote above.
   - name: Update ownership of the certificates
     file:
-      path: '{{ ssl_cert_path }}'
+      path: '{{ item }}'
       owner: '{{ ssl_cert_owner }}'
       group: '{{ ssl_cert_group }}'
       setype: cert_t
       seuser: system_u
-      recurse: 'yes'
+    with_items:
+      - '{{ ssl_cert_path }}'
+      - '{{ ssl_ca_cert }}'
+      - '{{ ssl_ca_key }}'
+      - '{{ ssl_cert_path }}/san.conf'
+      - '{{ ssl_cert_path }}/{{ ansible_fqdn }}.csr'
+      - '{{ ssl_cert_path }}/{{ ansible_fqdn }}.crt'
+      - '{{ ssl_cert_path }}/{{ ansible_fqdn }}.key'
   when: 
     - in_login_image|default(False) or (on_controller|default(False) and not in_image)
 
