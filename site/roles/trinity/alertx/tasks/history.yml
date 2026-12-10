@@ -55,14 +55,6 @@
     - ha | default(False)
 
 
-- name: Ensure alertX history daemon directory exists
-  file:
-    path: "{{ alertx_history_daemon_dir }}"
-    state: directory
-    owner: root
-    group: root
-    mode: '0755'
-
 - name: Ensure alertX history config directory exists
   file:
     path: "{{ alertx_history_ini_dir }}"
@@ -167,18 +159,79 @@
     group: root
     mode: '0640'
 
-- name: Install all AlertX history daemon Python templates
-  template:
-    src: "{{ item }}"
-    dest: "{{ alertx_history_daemon_dir }}/{{ item | basename | regex_replace('\\.j2$', '') }}"
-    owner: root
-    group: root
-    mode: '0750'
-  with_items:
-    - 'history_config.py.j2'
-    - 'history_logger.py.j2'
-    - 'history_store.py.j2'
-    - 'history_daemon.py.j2'
+# The daemon comes from its package and its directory is a link to it, as the CLI's is.
+- block:
+  - name: Install the AlertX history daemon
+    ansible.builtin.pip:
+      name: '{{ alertx_noarch_pip_repository }}/history/{{ alertx_history_pip }}'
+      virtualenv: '{{ trix_local }}/python'
+      extra_args: --upgrade
+
+  - name: Ensuring the package carries the AlertX history daemon
+    file:
+      path: '{{ alertx_python_dir.stdout }}/site-packages/alertx_history/history_daemon.py'
+      state: file
+
+  - name: Look at the AlertX history daemon directory
+    stat:
+      path: '{{ alertx_history_daemon_dir }}'
+    register: alertx_history_daemon_stat
+
+  - name: Remove the AlertX history daemon directory of before the package
+    file:
+      path: '{{ alertx_history_daemon_dir }}'
+      state: absent
+    when: alertx_history_daemon_stat.stat.isdir | default(False)
+
+  - name: Link the AlertX history daemon directory to the package
+    file:
+      src: '{{ alertx_python_dir.stdout }}/site-packages/alertx_history'
+      dest: '{{ alertx_history_daemon_dir }}'
+      state: link
+      force: true
+
+  # Until the role's own copy of the daemon goes, an installation without the package still
+  # gets its history daemon: never silently, as that copy no longer receives fixes.
+  rescue:
+  - name: WARNING - the AlertX history daemon could not be installed from its package, the role's own copy is used
+    debug:
+      msg: >-
+        '{{ ansible_failed_task.name }}' failed: {{ ansible_failed_result.msg | default(ansible_failed_result) }}.
+        {{ alertx_history_daemon_dir }} now holds the copy of the history daemon in this role, which no longer receives fixes.
+        Run this role again once {{ alertx_noarch_pip_repository }}/history/{{ alertx_history_pip }} can be installed.
+
+  - name: Look at the AlertX history daemon directory
+    stat:
+      path: '{{ alertx_history_daemon_dir }}'
+    register: alertx_history_daemon_stat
+
+  # The role's copy is never written through the link, into the package.
+  - name: Remove the link to the AlertX history package
+    file:
+      path: '{{ alertx_history_daemon_dir }}'
+      state: absent
+    when: alertx_history_daemon_stat.stat.islnk | default(False)
+
+  - name: Ensure alertX history daemon directory exists
+    file:
+      path: "{{ alertx_history_daemon_dir }}"
+      state: directory
+      owner: root
+      group: root
+      mode: '0755'
+
+  - name: Install all AlertX history daemon Python templates
+    template:
+      src: "{{ item }}"
+      dest: "{{ alertx_history_daemon_dir }}/{{ item | basename | regex_replace('\\.j2$', '') }}"
+      owner: root
+      group: root
+      mode: '0750'
+    with_items:
+      - 'history_config.py.j2'
+      - 'history_logger.py.j2'
+      - 'history_store.py.j2'
+      - 'history_daemon.py.j2'
 
 - name: Install AlertX history service file to systemd
   template:
