@@ -1,13 +1,5 @@
 ---
 
-- name: "Ensure alertX drainer alertx_drainer_daemon_dir directory exists"
-  file:
-    path: "{{ alertx_drainer_daemon_dir }}"
-    state: directory
-    owner: root
-    group: root
-    mode: '0755'
-
 - name: "Ensure alertX drainer ini file alertx_drainer_ini_dir directory exists"
   file:
     path: "{{ alertx_drainer_ini_dir }}"
@@ -40,19 +32,80 @@
     group: root
     mode: 0750
 
-- name: "Install all drainer daemon Python templates"
-  template:
-    src: "{{ item }}"
-    dest: "{{ alertx_drainer_daemon_dir }}/{{ item | basename | regex_replace('\\.j2$', '') }}"
-    owner: root
-    group: root
-    mode: '0750'
-  with_items:
-    - 'alert_fetcher.py.j2'
-    - 'config.py.j2'
-    - 'drainer.py.j2'
-    - 'logger.py.j2'
-    - 'node_utils.py.j2'
+# The daemon comes from its package and its directory is a link to it, as the CLI's is.
+- block:
+  - name: Install the AlertX drainer
+    ansible.builtin.pip:
+      name: '{{ alertx_noarch_pip_repository }}/drainer/{{ alertx_drainer_pip }}'
+      virtualenv: '{{ trix_local }}/python'
+      extra_args: --upgrade
+
+  - name: Ensuring the package carries the AlertX drainer
+    file:
+      path: '{{ alertx_python_dir.stdout }}/site-packages/alertx_drainer/drainer.py'
+      state: file
+
+  - name: Look at the AlertX drainer daemon directory
+    stat:
+      path: '{{ alertx_drainer_daemon_dir }}'
+    register: alertx_drainer_daemon_stat
+
+  - name: Remove the AlertX drainer daemon directory of before the package
+    file:
+      path: '{{ alertx_drainer_daemon_dir }}'
+      state: absent
+    when: alertx_drainer_daemon_stat.stat.isdir | default(False)
+
+  - name: Link the AlertX drainer daemon directory to the package
+    file:
+      src: '{{ alertx_python_dir.stdout }}/site-packages/alertx_drainer'
+      dest: '{{ alertx_drainer_daemon_dir }}'
+      state: link
+      force: true
+
+  # Until the role's own copy of the daemon goes, an installation without the package still
+  # gets a drainer: never silently, as that copy no longer receives fixes.
+  rescue:
+  - name: WARNING - the AlertX drainer could not be installed from its package, the role's own copy is used
+    debug:
+      msg: >-
+        '{{ ansible_failed_task.name }}' failed: {{ ansible_failed_result.msg | default(ansible_failed_result) }}.
+        {{ alertx_drainer_daemon_dir }} now holds the copy of the drainer in this role, which no longer receives fixes.
+        Run this role again once {{ alertx_noarch_pip_repository }}/drainer/{{ alertx_drainer_pip }} can be installed.
+
+  - name: Look at the AlertX drainer daemon directory
+    stat:
+      path: '{{ alertx_drainer_daemon_dir }}'
+    register: alertx_drainer_daemon_stat
+
+  # The role's copy is never written through the link, into the package.
+  - name: Remove the link to the AlertX drainer package
+    file:
+      path: '{{ alertx_drainer_daemon_dir }}'
+      state: absent
+    when: alertx_drainer_daemon_stat.stat.islnk | default(False)
+
+  - name: "Ensure alertX drainer alertx_drainer_daemon_dir directory exists"
+    file:
+      path: "{{ alertx_drainer_daemon_dir }}"
+      state: directory
+      owner: root
+      group: root
+      mode: '0755'
+
+  - name: "Install all drainer daemon Python templates"
+    template:
+      src: "{{ item }}"
+      dest: "{{ alertx_drainer_daemon_dir }}/{{ item | basename | regex_replace('\\.j2$', '') }}"
+      owner: root
+      group: root
+      mode: '0750'
+    with_items:
+      - 'alert_fetcher.py.j2'
+      - 'config.py.j2'
+      - 'drainer.py.j2'
+      - 'logger.py.j2'
+      - 'node_utils.py.j2'
 
 - name: Install service file to systemd
   template:
