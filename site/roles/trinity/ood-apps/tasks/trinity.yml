@@ -95,15 +95,21 @@
       when: 
       - override | default(False) | bool or ood_luna_apps_download.changed
 
+    - name: Check for trinityx-ood luna app luna.ini
+      ansible.builtin.stat:
+        path: "{{ trix_ood }}/3.0/config/luna.ini"
+      register: ood_luna_ini
+
+    # Also when missing, so a removed luna.ini comes back without an apps upgrade.
     - name: Render trinityx-ood luna app luna.ini
-      ansible.builtin.template:
-        src: luna/luna2.ini.j2
-        dest: "{{ trix_ood }}/3.0/config/luna.ini"
-        owner: root
-        group: "{{ ood_apps_admin_group }}"
-        mode: "0640"
-      when: 
-      - override | default(False) | bool or ood_luna_apps_download.changed
+      ansible.builtin.include_role:
+        name: trinity/luna2
+        tasks_from: ood
+      vars:
+        luna2_ood_admin_group: "{{ ood_apps_admin_group }}"
+        luna2_ood_only: true
+      when:
+      - override | default(False) | bool or ood_luna_apps_download.changed or not ood_luna_ini.stat.exists
 
     - name: Set the admin group on the trinityx-ood luna app config
       ansible.builtin.file:
@@ -114,6 +120,7 @@
       loop:
       - { path: '', mode: '0755' }
       - { path: luna.ini, mode: '0640' }
+      - { path: trixd.ini, mode: '0640' }
       when:
       - "'admin-change' in ansible_run_tags"
       - (trix_ood + '/3.0/config/' + item.path) is exists
@@ -131,10 +138,10 @@
         name: trinity/trixd
         tasks_from: ood
       vars:
-        trixd_ood_group: "{{ ood_apps_admin_group }}"
+        trixd_ood_admin_group: "{{ ood_apps_admin_group }}"
       when:
         - enable_trixd | default(True) | bool
-        - override | default(ood_luna_apps_download.changed) or ('admin-change' in ansible_run_tags) or not ood_trixd_ini.stat.exists
+        - override | default(False) | bool or ood_luna_apps_download.changed or not ood_trixd_ini.stat.exists
 
     # the pip module needs packaging or setuptools in the image's own python
     - name: Install setuptools for the pip module in the login image
