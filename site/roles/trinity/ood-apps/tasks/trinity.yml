@@ -121,8 +121,9 @@
       - { path: '', mode: '0755' }
       - { path: luna.ini, mode: '0640' }
       - { path: trixd.ini, mode: '0640' }
+      # luna.ini on every run, not only when it is written.
       when:
-      - "'admin-change' in ansible_run_tags"
+      - "'admin-change' in ansible_run_tags or item.path == 'luna.ini'"
       - (trix_ood + '/3.0/config/' + item.path) is exists
       tags: admin-change
 
