@@ -90,6 +90,23 @@
   when: trixd_pip is undefined
   tags: install-only
 
+# --upgrade, never --force-reinstall: that would move versions others pin.
+- name: Install trixctl
+  ansible.builtin.pip:
+    name: '{{ trixd_noarch_pip_repository }}/cli/{{ trixd_cli_pip }}'
+    virtualenv: '{{ trix_local }}/python'
+    extra_args: --upgrade
+  when: trixd_cli_pip is defined
+  tags: install-only
+
+- name: Install trixctl from the index
+  ansible.builtin.pip:
+    name: trix-cli
+    extra_args: '--upgrade -i {{ trixd_noarch_pip_repository }}/cli'
+    virtualenv: '{{ trix_local }}/python'
+  when: trixd_cli_pip is undefined
+  tags: install-only
+
 - name: Get python libdir
   shell: "echo {{ trix_local }}/python/lib/python*"
   register: trixd_python_dir
@@ -102,32 +119,33 @@
     state: link
     force: true
 
-# pip writes trixctl beside the interpreter; /usr/sbin is where the luna utils are linked.
-- name: Look for the trixctl the trixd package installs
-  stat:
-    path: '{{ trix_local }}/python/bin/trixctl'
-  register: trixd_ctl
+- name: Create symlink from site-packages/trixctl to the trixd dir
+  file:
+    src: '{{ trixd_python_dir.stdout }}/site-packages/trixctl'
+    dest: '{{ trixd_root }}/cli'
+    state: link
+    force: true
 
+# pip writes trixctl beside the interpreter; the link puts it on root's PATH.
 - name: Create symlink from trixctl to /usr/sbin
   file:
     src: '{{ trix_local }}/python/bin/trixctl'
     dest: /usr/sbin/trixctl
     state: link
     force: true
-  when: trixd_ctl.stat.exists
 
-- name: WARNING - the installed trixd carries no trixctl
+- name: Discover the bash completion trixctl ships
+  find:
+    paths: '{{ trixd_python_dir.stdout }}/site-packages/trixctl/addons'
+    patterns: '*_completion.sh'
+  register: trixd_ctl_completions
+
+- name: WARNING - trixctl ships no bash completion
   ansible.builtin.debug:
     msg: >-
-      {{ trix_local }}/python/bin/trixctl is missing, so /usr/sbin/trixctl was not linked:
-      the installed trixd build predates it. Run this role again once a newer trixd is
-      installed.
-  when: not trixd_ctl.stat.exists
-
-- name: Look for the trixctl bash completion the trixd package installs
-  stat:
-    path: '{{ trixd_python_dir.stdout }}/site-packages/trixd/addons/trixctl_completion.sh'
-  register: trixd_ctl_completion
+      No *_completion.sh was found in {{ trixd_python_dir.stdout }}/site-packages/trixctl/addons,
+      so /etc/bash_completion.d/trixctl.sh was not installed.
+  when: trixd_ctl_completions.files | length == 0
 
 - name: Ensuring bash completion path exists
   file:
@@ -135,17 +153,18 @@
     state: directory
     owner: root
     group: root
-  when: trixd_ctl_completion.stat.exists
 
 - name: Copy trixctl bash completion script
   copy:
     remote_src: true
-    src: '{{ trixd_python_dir.stdout }}/site-packages/trixd/addons/trixctl_completion.sh'
+    src: '{{ item.path }}'
     dest: '/etc/bash_completion.d/trixctl.sh'
     owner: root
     group: root
     mode: '0644'
-  when: trixd_ctl_completion.stat.exists
+  with_items: '{{ trixd_ctl_completions.files }}'
+  loop_control:
+    label: '{{ item.path | basename }}'
 
 # manifest.yaml is the marker: __init__.py and __pycache__ sit beside the plugin directories.
 - name: Find the plugins the trixd package installed
