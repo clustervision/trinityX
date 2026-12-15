@@ -67,7 +67,7 @@
         "type": "prometheus",
         "uid": "trixprometheus"
       },
-      "description": "One row per job array or single job that matches Job State, User and Job Name. An array is one row, however many tasks it has. Click an ID to show that array or job in the panels below. Shows at most 200 rows, the largest arrays first.",
+      "description": "Max. 200 rows, the largest arrays first.\n\nOne row per job array or regular job that matches Job State, User and Job Name. An array is one row, however many tasks it has. Click an ID to show that array or job in the panels below.\n\nThe columns runtime, cores and memory cover running tasks only: runtime is that of the longest-running task, cores and memory (MB) are the totals of all running tasks.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -100,27 +100,6 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "array_job_id"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 130
-              },
-              {
-                "id": "links",
-                "value": [
-                  {
-                    "title": "Show array ${__value.raw}",
-                    "url": "/d/${__dashboard.uid}?${__url_time_range}&${job_state:queryparam}&${user:queryparam}&${job_name:queryparam}&var-array=${__value.raw}&var-task=.*&var-jobid=.*"
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
               "options": "jobid"
             },
             "properties": [
@@ -132,8 +111,8 @@
                 "id": "links",
                 "value": [
                   {
-                    "title": "Show job ${__value.raw}",
-                    "url": "/d/${__dashboard.uid}?${__url_time_range}&${job_state:queryparam}&${user:queryparam}&${job_name:queryparam}&var-jobid=${__value.raw}&var-array=.*&var-task=.*"
+                    "title": "Show ${__value.raw} in the panels below",
+                    "url": "/d/${__dashboard.uid}?${__url_time_range}&${job_state:queryparam}&${user:queryparam}&${job_name:queryparam}&var-array=${__data.fields.array_sel}&var-jobid=${__data.fields.job_sel}&var-task=.*"
                   }
                 ]
               }
@@ -142,12 +121,36 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "running"
+              "options": "type"
             },
             "properties": [
               {
-                "id": "noValue",
-                "value": "0"
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "partition"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "runtime"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dtdurations"
               },
               {
                 "id": "custom.width",
@@ -158,7 +161,55 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "pending"
+              "options": "cores"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": "0"
+              },
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "memory"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": "0"
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "running_tasks"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": "0"
+              },
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "waiting_tasks"
             },
             "properties": [
               {
@@ -167,7 +218,7 @@
               },
               {
                 "id": "custom.width",
-                "value": 110
+                "value": 130
               },
               {
                 "id": "mappings",
@@ -184,6 +235,30 @@
                     "type": "range"
                   }
                 ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "array_sel"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "job_sel"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
               }
             ]
           }
@@ -210,7 +285,7 @@
         "sortBy": [
           {
             "desc": true,
-            "displayName": "running"
+            "displayName": "running_tasks"
           }
         ]
       },
@@ -222,7 +297,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "topk(200, count by (plain_id, array_job_id, job_name, user, account) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n))",
+          "expr": "label_join(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk(200, count by (plain_id, array_job_id, job_name, user, account) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n)),\n  \"row_type\", \"Regular\", \"array_job_id\", \"\"),\n  \"row_type\", \"Array\", \"array_job_id\", \".+\"),\n  \"array_sel\", \".*\", \"array_job_id\", \"\"),\n  \"array_sel\", \"$1\", \"array_job_id\", \"(.+)\"),\n  \"job_sel\", \".*\", \"plain_id\", \"\"),\n  \"job_sel\", \"$1\", \"plain_id\", \"(.+)\"),\n  \"row_id\", \"\", \"array_job_id\", \"plain_id\")",
           "format": "table",
           "instant": true,
           "legendFormat": "__auto",
@@ -256,9 +331,65 @@
           "legendFormat": "__auto",
           "range": false,
           "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trixprometheus"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "max by (plain_id, array_job_id) (\nlabel_replace(label_replace(\n  max by (jobid, array_job_id) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", jobstate=\"RUNNING\"}),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n  * on (jobid) group_left ()\n  max by (jobid) (slurm_job_runtime{jobstate=\"RUNNING\"})\n)\nand on (plain_id, array_job_id)\ntopk(200, count by (plain_id, array_job_id, job_name, user, account) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n))",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "__auto",
+          "range": false,
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trixprometheus"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "sum by (plain_id, array_job_id) (\nlabel_replace(label_replace(\n  max by (jobid, array_job_id) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", jobstate=\"RUNNING\"}),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n  * on (jobid) group_left ()\n  sum by (jobid) (max without (instance) (slurm_job_allocated_cores{jobstate=\"RUNNING\"}))\n)\nand on (plain_id, array_job_id)\ntopk(200, count by (plain_id, array_job_id, job_name, user, account) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n))",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "__auto",
+          "range": false,
+          "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trixprometheus"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "sum by (plain_id, array_job_id) (\nlabel_replace(label_replace(\n  max by (jobid, array_job_id) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", jobstate=\"RUNNING\"}),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n  * on (jobid) group_left ()\n  sum by (jobid) (max without (instance) (slurm_job_allocated_memory{jobstate=\"RUNNING\"}))\n)\nand on (plain_id, array_job_id)\ntopk(200, count by (plain_id, array_job_id, job_name, user, account) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n))",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "__auto",
+          "range": false,
+          "refId": "F"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trixprometheus"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "topk by (plain_id, array_job_id) (1, count by (plain_id, array_job_id, partition) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, partition) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, partition) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n))\nand on (plain_id, array_job_id)\ntopk(200, count by (plain_id, array_job_id, job_name, user, account) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n))",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "__auto",
+          "range": false,
+          "refId": "G"
         }
       ],
-      "title": "Job arrays and single jobs (max. 200 rows)",
+      "title": "Job Overview",
       "transformations": [
         {
           "id": "merge",
@@ -269,22 +400,35 @@
           "options": {
             "excludeByName": {
               "Time": true,
-              "Value #A": true
+              "Value #A": true,
+              "Value #G": true,
+              "array_job_id": true,
+              "plain_id": true
             },
             "indexByName": {
-              "Value #B": 5,
-              "Value #C": 6,
+              "Value #B": 6,
+              "Value #C": 7,
+              "Value #D": 8,
+              "Value #E": 9,
+              "Value #F": 10,
               "account": 4,
-              "array_job_id": 0,
+              "array_sel": 11,
               "job_name": 2,
-              "plain_id": 1,
+              "job_sel": 12,
+              "partition": 5,
+              "row_id": 0,
+              "row_type": 1,
               "user": 3
             },
             "renameByName": {
-              "Value #B": "running",
-              "Value #C": "pending",
+              "Value #B": "running_tasks",
+              "Value #C": "waiting_tasks",
+              "Value #D": "runtime",
+              "Value #E": "cores",
+              "Value #F": "memory",
               "job_name": "name",
-              "plain_id": "jobid"
+              "row_id": "jobid",
+              "row_type": "type"
             }
           }
         }
@@ -296,7 +440,7 @@
         "type": "prometheus",
         "uid": "trixprometheus"
       },
-      "description": "One row per job or array task that matches the selection above. Click a job ID to show only that one. Shows at most 200 rows, the longest running first.",
+      "description": "Max. 200 rows, the longest running first.\n\nOne row per job or array task that matches the selection above. Click a job ID to show only that one.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -533,7 +677,7 @@
           "refId": "D"
         }
       ],
-      "title": "Jobs Overview (max. 200 rows)",
+      "title": "Job and task details",
       "transformations": [
         {
           "id": "merge",
@@ -751,7 +895,7 @@
           "refId": "A"
         }
       ],
-      "title": "Jobs Overview",
+      "title": "Job and task details",
       "transformations": [
         {
           "id": "sortBy",
