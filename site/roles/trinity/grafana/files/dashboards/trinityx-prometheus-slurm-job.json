@@ -1223,7 +1223,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "(\r\nsum(\r\n    sum by (hostname) (power_consumption_per_cpu_watts)\r\n    *\r\n    sum by (hostname) ((slurm_job_allocated_cores{jobid=~\"$jobid\", jobstate=\"RUNNING\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}))\r\n    )\r\n+\r\n(sum(\r\n    sum by (hostname)(power_consumption_per_gpu_watts)\r\n    *\r\n    sum by (hostname) ((slurm_job_allocated_gres{jobid=~\"$jobid\", jobstate=\"RUNNING\", gres_type=\"gpu\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}))\r\n    ) OR vector(0))\r\n)",
+          "expr": "(\r\nsum(\r\n    sum by (hostname) (power_consumption_per_cpu_watts)\r\n    *\r\n    sum by (hostname) (max without (instance) ((slurm_job_allocated_cores{jobid=~\"$jobid\", jobstate=\"RUNNING\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})))\r\n    )\r\n+\r\n(sum(\r\n    sum by (hostname)(power_consumption_per_gpu_watts)\r\n    *\r\n    sum by (hostname) (max without (instance) ((slurm_job_allocated_gres{jobid=~\"$jobid\", jobstate=\"RUNNING\", gres_type=\"gpu\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})))\r\n    ) OR vector(0))\r\n)",
           "hide": false,
           "instant": false,
           "interval": "1m",
@@ -1398,7 +1398,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "(\r\nsum(\r\n    sum by (hostname) (power_consumption_per_cpu_watts)\r\n    *\r\n    sum by (hostname) ((slurm_job_allocated_cores{jobid=~\"$jobid\", jobstate=\"RUNNING\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}))\r\n    )\r\n+\r\n(sum(\r\n    sum by (hostname)(power_consumption_per_gpu_watts)\r\n    *\r\n    sum by (hostname) ((slurm_job_allocated_gres{jobid=~\"$jobid\", jobstate=\"RUNNING\", gres_type=\"gpu\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}))\r\n    ) OR vector(0))\r\n)",
+          "expr": "(\r\nsum(\r\n    sum by (hostname) (power_consumption_per_cpu_watts)\r\n    *\r\n    sum by (hostname) (max without (instance) ((slurm_job_allocated_cores{jobid=~\"$jobid\", jobstate=\"RUNNING\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})))\r\n    )\r\n+\r\n(sum(\r\n    sum by (hostname)(power_consumption_per_gpu_watts)\r\n    *\r\n    sum by (hostname) (max without (instance) ((slurm_job_allocated_gres{jobid=~\"$jobid\", jobstate=\"RUNNING\", gres_type=\"gpu\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})))\r\n    ) OR vector(0))\r\n)",
           "hide": false,
           "instant": false,
           "interval": "1m",
