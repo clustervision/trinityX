@@ -58,6 +58,18 @@
       "tooltip": "Show all jobs again: resets Array Job ID, Array Task ID and Job ID",
       "type": "link",
       "url": "/d/${__dashboard.uid}?${job_state:queryparam}&${user:queryparam}&${job_name:queryparam}&var-array=.*&var-task=.*&var-jobid=.*"
+    },
+    {
+      "asDropdown": false,
+      "icon": "dashboard",
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "targetBlank": false,
+      "title": "Reset view",
+      "tooltip": "Back to the view PJS opens with: all jobs, no filter, no selection, the default time range",
+      "type": "link",
+      "url": "/d/${__dashboard.uid}?from=now-1h&to=now&var-job_state=$__all&var-user=$__all&var-job_name=.*&var-array=.*&var-task=.*&var-jobid=.*&var-Filters="
     }
   ],
   "liveNow": false,
@@ -67,7 +79,7 @@
         "type": "prometheus",
         "uid": "trixprometheus"
       },
-      "description": "Max. 200 rows, the largest arrays first.\n\nOne row per job array or regular job that matches Job State, User and Job Name. An array is one row, however many tasks it has. Click an ID to show that array or job in the panels below.\n\nThe columns runtime, cores and memory cover running tasks only: runtime is that of the longest-running task, cores and memory (MB) are the totals of all running tasks.",
+      "description": "Max. 200 rows, the largest arrays first.\n\nOne row per job array or regular job that matches Job State, User and Job Name. An array is one row, however many tasks it has. Click an ID to show that array or job in the panels below.\n\nThe columns runtime, cores and memory cover running tasks only: runtime is that of the longest-running task, cores and memory are the totals of all running tasks.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -180,6 +192,10 @@
               "options": "memory"
             },
             "properties": [
+              {
+                "id": "unit",
+                "value": "mbytes"
+              },
               {
                 "id": "noValue",
                 "value": "0"
@@ -440,7 +456,7 @@
         "type": "prometheus",
         "uid": "trixprometheus"
       },
-      "description": "Max. 200 rows, the longest running first.\n\nOne row per job or array task that matches the selection above. Click a job ID to show only that one.",
+      "description": "Max. 200 rows, the longest running first.\n\nOne row per job or array task that matches the selection above. Click a job ID to show only that one. The title names the picked array or job, and the link beside it leads back to the view PJS opens with.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -537,7 +553,7 @@
                 "value": [
                   {
                     "title": "Show job ${__value.raw}",
-                    "url": "/d/${__dashboard.uid}?${__url_time_range}&${job_state:queryparam}&${user:queryparam}&${job_name:queryparam}&${array:queryparam}&${task:queryparam}&var-jobid=${__value.raw}"
+                    "url": "/d/${__dashboard.uid}?${__url_time_range}&${job_state:queryparam}&${user:queryparam}&${job_name:queryparam}&var-array=${__data.fields.array_sel}&${task:queryparam}&var-jobid=${__value.raw}"
                   }
                 ]
               }
@@ -574,6 +590,10 @@
             },
             "properties": [
               {
+                "id": "unit",
+                "value": "mbytes"
+              },
+              {
                 "id": "custom.width",
                 "value": 90
               }
@@ -590,6 +610,18 @@
                 "value": 65
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "array_sel"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
           }
         ]
       },
@@ -600,6 +632,12 @@
         "y": 8
       },
       "id": 59,
+      "links": [
+        {
+          "title": "Back to the view PJS opens with: all jobs, no filter, no selection, the default time range",
+          "url": "/d/${__dashboard.uid}?from=now-1h&to=now&var-job_state=$__all&var-user=$__all&var-job_name=.*&var-array=.*&var-task=.*&var-jobid=.*&var-Filters="
+        }
+      ],
       "options": {
         "cellHeight": "sm",
         "footer": {
@@ -627,7 +665,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "label_replace(label_replace(label_join(\n  (\n    max by (jobid, array_job_id, array_task_id, job_name, jobstate, user, account, partition, command) (slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, array_task_id, job_name, jobstate, user, account, partition, command) (slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})\n  ),\n  \"task\", \"_\", \"array_job_id\", \"array_task_id\"), \"task\", \"\", \"task\", \"_\"), \"task\", \"$1[..]\", \"task\", \"(.+_)\")\n* on (jobid) group_left ()\ntopk(200, max by (jobid) (slurm_job_runtime{jobid=~\"$jobid\"}) and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_join(\n  (\n    max by (jobid, array_job_id, array_task_id, job_name, jobstate, user, account, partition, command) (slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, array_task_id, job_name, jobstate, user, account, partition, command) (slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})\n  ),\n  \"task\", \"_\", \"array_job_id\", \"array_task_id\"), \"task\", \"\", \"task\", \"_\"), \"task\", \"$1[..]\", \"task\", \"(.+_)\"),\n  \"array_sel\", \".*\", \"array_job_id\", \"\"), \"array_sel\", \"$1\", \"array_job_id\", \"(.+)\")\n* on (jobid) group_left ()\ntopk(200, max by (jobid) (slurm_job_runtime{jobid=~\"$jobid\"}) and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})",
           "format": "table",
           "instant": true,
           "legendFormat": "__auto",
@@ -677,7 +715,7 @@
           "refId": "D"
         }
       ],
-      "title": "Job and task details",
+      "title": "Job and task details $picked",
       "transformations": [
         {
           "id": "merge",
@@ -712,6 +750,12 @@
                 "operation": "aggregate"
               },
               "account": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
+              },
+              "array_sel": {
                 "aggregations": [
                   "lastNotNull"
                 ],
@@ -770,6 +814,7 @@
               "Value #C (sum)": 9,
               "Value #D (sum)": 10,
               "account (lastNotNull)": 4,
+              "array_sel (lastNotNull)": 12,
               "command (lastNotNull)": 11,
               "job_name (lastNotNull)": 2,
               "jobid": 0,
@@ -784,6 +829,7 @@
               "Value #C (sum)": "memory",
               "Value #D (sum)": "gpus",
               "account (lastNotNull)": "account",
+              "array_sel (lastNotNull)": "array_sel",
               "command (lastNotNull)": "command",
               "job_name (lastNotNull)": "name",
               "jobstate (lastNotNull)": "state",
@@ -895,7 +941,7 @@
           "refId": "A"
         }
       ],
-      "title": "Job and task details",
+      "title": "Job and task details $picked",
       "transformations": [
         {
           "id": "sortBy",
@@ -3157,6 +3203,31 @@
         "query": ".*",
         "skipUrlSync": false,
         "type": "textbox"
+      },
+      {
+        "allValue": null,
+        "current": {},
+        "datasource": {
+          "type": "prometheus",
+          "uid": "trixprometheus"
+        },
+        "definition": "query_result(max by (id) (label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"id\", \"$jobid\", \"empty\", \"\"), \"id\", \"\", \"empty\", \"$jobid\"), \"of_array\", \"$array\", \"empty\", \"\"), \"of_array\", \"\", \"empty\", \"$array\"), \"id\", \"$1\", \"of_array\", \"(.+)\")))",
+        "description": "The array picked with Array Job ID, otherwise the job picked with Job ID; shown in panel titles.",
+        "hide": 2,
+        "includeAll": false,
+        "label": "picked",
+        "multi": false,
+        "name": "picked",
+        "options": [],
+        "query": {
+          "query": "query_result(max by (id) (label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"id\", \"$jobid\", \"empty\", \"\"), \"id\", \"\", \"empty\", \"$jobid\"), \"of_array\", \"$array\", \"empty\", \"\"), \"of_array\", \"\", \"empty\", \"$array\"), \"id\", \"$1\", \"of_array\", \"(.+)\")))",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "regex": "/id=\"(.+)\"\\}/",
+        "skipUrlSync": true,
+        "sort": 0,
+        "type": "query"
       },
       {
         "datasource": {
