@@ -1889,7 +1889,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum((slurm_job_allocated_memory{jobid=~\"$jobid\", jobstate=\"RUNNING\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}) > 0)",
+          "expr": "sum(avg by(jobid,hostname) ((slurm_job_allocated_memory{jobid=~\"$jobid\", jobstate=\"RUNNING\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}) > 0)) * 1024 * 1024",
           "hide": false,
           "instant": false,
           "legendFormat": "memory_allocated",
@@ -2001,7 +2001,7 @@
           {
             "matcher": {
               "id": "byRegexp",
-              "options": "/memory/"
+              "options": "/memory_usage/"
             },
             "properties": [
               {
@@ -2065,7 +2065,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum((slurm_job_allocated_memory{jobid=~\"$jobid\", jobstate=\"RUNNING\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}) ) > 0",
+          "expr": "sum(avg by(jobid,hostname) ((slurm_job_allocated_memory{jobid=~\"$jobid\", jobstate=\"RUNNING\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}) )) * 1024 * 1024 > 0",
           "hide": false,
           "instant": false,
           "legendFormat": "memory_allocated",
