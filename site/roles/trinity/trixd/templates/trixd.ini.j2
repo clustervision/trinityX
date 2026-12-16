@@ -39,6 +39,13 @@ GROUP_ROLES = {{ trixd_group_roles }}
 [AUTH_PAM]
 SERVICE = trixd
 
+{% if trixd_auth_ldap %}
+[AUTH_LDAP]
+{% for key, value in trixd_auth_ldap.items() %}
+{{ key | upper }} = {{ value }}
+{% endfor %}
+
+{% endif %}
 [REPLICATION]
 {% if ha | default(False) %}
 PEERS = {% for host in all_ctrl_hostname | default([]) if host != ansible_hostname %}{{ host }}.{{ trix_domain }}:{{ trixd_tls_port }}{% if not loop.last %}, {% endif %}{% endfor %}

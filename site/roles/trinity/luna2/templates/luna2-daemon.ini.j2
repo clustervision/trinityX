@@ -73,7 +73,7 @@ ALLOWED_IMPORTERS = prometheus_rules, prometheus_hw_rules, prometheus_rules_sett
 ; authentication sources asked in this order for a username that is not the API account;
 ; local is the user table, pam the controller's operating system (and through sssd the
 ; cluster directory). ldap with an [AUTH_LDAP] section is described in the daemon's luna.ini.
-CHAIN = local, pam
+CHAIN = {{ luna_auth_chain }}
 ; a pam user the operating system puts in this group is a Luna administrator.
 ADMIN_GROUP = {{ admin_group }}
 
@@ -81,5 +81,12 @@ ADMIN_GROUP = {{ admin_group }}
 ; the PAM service this role adds: the cluster's users without the login filter.
 SERVICE = luna
 
+{% if luna_auth_ldap %}
+[AUTH_LDAP]
+{% for key, value in luna_auth_ldap.items() %}
+{{ key | upper }} = {{ value }}
+{% endfor %}
+
+{% endif %}
 [EXTRA]
 VAR1 = value
