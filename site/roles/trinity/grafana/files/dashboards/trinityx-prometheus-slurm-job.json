@@ -79,7 +79,7 @@
         "type": "prometheus",
         "uid": "trixprometheus"
       },
-      "description": "Max. 200 rows, the largest arrays first.\n\nOne row per job array or regular job that matches Job State, User and Job Name. An array is one row, however many tasks it has. Click an ID to show that array or job in the panels below.\n\nThe columns runtime, cores and memory cover running tasks only: runtime is that of the longest-running task, cores and memory are the totals of all running tasks.",
+      "description": "Max. 200 rows, the largest arrays first.\n\nOne row per job array or regular job that matches Job State, User and Job Name. An array is one row, however many tasks it has. Click an ID to show that array or job in the panels below; its ID is then shown white on blue, and a click on it shows all jobs again.\n\nThe columns runtime, cores and memory cover running tasks only: runtime is that of the longest-running task, cores and memory are the totals of all running tasks.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -120,10 +120,35 @@
                 "value": 110
               },
               {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "markdown"
+                }
+              },
+              {
+                "id": "custom.styleField",
+                "value": "cell_style"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "pattern": "/^(.+) \\*$/",
+                      "result": {
+                        "index": 0,
+                        "text": "<span style=\"background:#4a54f1;color:#fff\">$1</span>"
+                      }
+                    },
+                    "type": "regex"
+                  }
+                ]
+              },
+              {
                 "id": "links",
                 "value": [
                   {
-                    "title": "Show ${__value.raw} in the panels below",
+                    "title": "${__data.fields.link_title}",
                     "url": "/d/${__dashboard.uid}?${__url_time_range}&${job_state:queryparam}&${user:queryparam}&${job_name:queryparam}&var-array=${__data.fields.array_sel}&var-jobid=${__data.fields.job_sel}&var-task=.*"
                   }
                 ]
@@ -277,6 +302,42 @@
                 "value": true
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "row_id"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cell_style"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "link_title"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
           }
         ]
       },
@@ -313,7 +374,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "label_join(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk(200, count by (plain_id, array_job_id, job_name, user, account) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n)),\n  \"row_type\", \"Regular\", \"array_job_id\", \"\"),\n  \"row_type\", \"Array\", \"array_job_id\", \".+\"),\n  \"array_sel\", \".*\", \"array_job_id\", \"\"),\n  \"array_sel\", \"$1\", \"array_job_id\", \"(.+)\"),\n  \"job_sel\", \".*\", \"plain_id\", \"\"),\n  \"job_sel\", \"$1\", \"plain_id\", \"(.+)\"),\n  \"row_id\", \"\", \"array_job_id\", \"plain_id\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_join(label_join(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk(200, count by (plain_id, array_job_id, job_name, user, account) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n)),\n  \"row_type\", \"Regular\", \"array_job_id\", \"\"),\n  \"row_type\", \"Array\", \"array_job_id\", \".+\"),\n  \"array_sel\", \".*\", \"array_job_id\", \"\"),\n  \"array_sel\", \"$1\", \"array_job_id\", \"(.+)\"),\n  \"job_sel\", \".*\", \"plain_id\", \"\"),\n  \"job_sel\", \"$1\", \"plain_id\", \"(.+)\"),\n  \"picked_array\", \" *\", \"array_job_id\", \"$array\"),\n  \"picked_array\", \"\", \"empty\", \"$array\"),\n  \"picked_job\", \" *\", \"plain_id\", \"$jobid\"),\n  \"picked_job\", \"\", \"empty\", \"$jobid\"),\n  \"row_id\", \"\", \"array_job_id\", \"plain_id\"),\n  \"row_cell\", \"\", \"row_id\", \"picked_array\", \"picked_job\"),\n  \"link_title\", \"Show $1 in the panels below\", \"row_id\", \"(.+)\"),\n  \"link_title\", \"Show all jobs again\", \"row_cell\", \".+ [*]\"),\n  \"array_sel\", \".*\", \"row_cell\", \".+ [*]\"),\n  \"job_sel\", \".*\", \"row_cell\", \".+ [*]\"),\n  \"cell_style\", \"{}\", \"empty\", \"\"),\n  \"cell_style\", '{\"background\":\"#4a54f1\"}', \"row_cell\", \".+ [*]\")",
           "format": "table",
           "instant": true,
           "legendFormat": "__auto",
@@ -419,6 +480,8 @@
               "Value #A": true,
               "Value #G": true,
               "array_job_id": true,
+              "picked_array": true,
+              "picked_job": true,
               "plain_id": true
             },
             "indexByName": {
@@ -429,10 +492,13 @@
               "Value #F": 10,
               "account": 4,
               "array_sel": 11,
+              "cell_style": 14,
               "job_name": 2,
               "job_sel": 12,
+              "link_title": 15,
               "partition": 5,
-              "row_id": 0,
+              "row_cell": 0,
+              "row_id": 13,
               "row_type": 1,
               "user": 3
             },
@@ -443,7 +509,7 @@
               "Value #E": "cores",
               "Value #F": "memory",
               "job_name": "name",
-              "row_id": "jobid",
+              "row_cell": "jobid",
               "row_type": "type"
             }
           }
@@ -452,11 +518,26 @@
       "type": "table"
     },
     {
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "id": 71,
+      "options": {
+        "content": "<div style=\"padding:14px 0 0 4px;font-weight:500\">Job and task details <a href=\"/d/${__dashboard.uid}?from=now-1h&to=now&var-job_state=$__all&var-user=$__all&var-job_name=.*&var-array=.*&var-task=.*&var-jobid=.*&var-Filters=\" title=\"Back to the view PJS opens with: all jobs, no filter, no selection, the default time range\">$picked</a></div>",
+        "mode": "html"
+      },
+      "title": "",
+      "type": "text"
+    },
+    {
       "datasource": {
         "type": "prometheus",
         "uid": "trixprometheus"
       },
-      "description": "Max. 200 rows, the longest running first.\n\nOne row per job or array task that matches the selection above. Click a job ID to show only that one. The title names the picked array or job, and the link beside it leads back to the view PJS opens with.",
+      "description": "Max. 200 rows, the longest running first.\n\nOne row per job or array task that matches the selection above. Click a job ID to show only that one. The line above names the picked array or job; a click on that ID leads back to the view PJS opens with.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -638,18 +719,12 @@
         ]
       },
       "gridPos": {
-        "h": 13,
+        "h": 12,
         "w": 18,
         "x": 0,
-        "y": 8
+        "y": 10
       },
       "id": 59,
-      "links": [
-        {
-          "title": "Back to the view PJS opens with: all jobs, no filter, no selection, the default time range",
-          "url": "/d/${__dashboard.uid}?from=now-1h&to=now&var-job_state=$__all&var-user=$__all&var-job_name=.*&var-array=.*&var-task=.*&var-jobid=.*&var-Filters="
-        }
-      ],
       "options": {
         "cellHeight": "sm",
         "footer": {
@@ -727,7 +802,7 @@
           "refId": "D"
         }
       ],
-      "title": "Job and task details $picked",
+      "title": "",
       "transformations": [
         {
           "id": "merge",
@@ -913,10 +988,10 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 13,
+        "h": 12,
         "w": 6,
         "x": 18,
-        "y": 8
+        "y": 10
       },
       "id": 63,
       "maxDataPoints": 300,
@@ -953,7 +1028,7 @@
           "refId": "A"
         }
       ],
-      "title": "Job and task details $picked",
+      "title": "",
       "transformations": [
         {
           "id": "sortBy",
@@ -1008,7 +1083,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 21
+        "y": 22
       },
       "id": 29,
       "panels": [],
@@ -1087,7 +1162,7 @@
         "h": 7,
         "w": 3,
         "x": 0,
-        "y": 22
+        "y": 23
       },
       "id": 61,
       "options": {
@@ -1263,7 +1338,7 @@
         "h": 7,
         "w": 21,
         "x": 3,
-        "y": 22
+        "y": 23
       },
       "id": 57,
       "maxDataPoints": 300,
@@ -1400,7 +1475,7 @@
         "h": 7,
         "w": 3,
         "x": 0,
-        "y": 29
+        "y": 30
       },
       "id": 60,
       "options": {
@@ -1576,7 +1651,7 @@
         "h": 7,
         "w": 21,
         "x": 3,
-        "y": 29
+        "y": 30
       },
       "id": 62,
       "maxDataPoints": 300,
@@ -1732,7 +1807,7 @@
         "h": 7,
         "w": 3,
         "x": 0,
-        "y": 36
+        "y": 37
       },
       "id": 55,
       "options": {
@@ -1923,7 +1998,7 @@
         "h": 7,
         "w": 21,
         "x": 3,
-        "y": 36
+        "y": 37
       },
       "id": 31,
       "maxDataPoints": 300,
@@ -2066,7 +2141,7 @@
         "h": 7,
         "w": 3,
         "x": 0,
-        "y": 43
+        "y": 44
       },
       "id": 56,
       "options": {
@@ -2228,7 +2303,7 @@
         "h": 7,
         "w": 21,
         "x": 3,
-        "y": 43
+        "y": 44
       },
       "id": 2,
       "maxDataPoints": 300,
@@ -2354,7 +2429,7 @@
         "h": 7,
         "w": 3,
         "x": 0,
-        "y": 50
+        "y": 51
       },
       "id": 54,
       "options": {
@@ -2507,7 +2582,7 @@
         "h": 7,
         "w": 21,
         "x": 3,
-        "y": 50
+        "y": 51
       },
       "id": 47,
       "maxDataPoints": 300,
@@ -2605,7 +2680,7 @@
         "h": 7,
         "w": 3,
         "x": 0,
-        "y": 57
+        "y": 58
       },
       "id": 53,
       "options": {
@@ -2712,7 +2787,7 @@
         "h": 7,
         "w": 21,
         "x": 3,
-        "y": 57
+        "y": 58
       },
       "id": 52,
       "maxDataPoints": 300,
@@ -2849,7 +2924,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 64
+        "y": 65
       },
       "id": 3,
       "maxDataPoints": 300,
@@ -2983,7 +3058,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 64
+        "y": 65
       },
       "id": 4,
       "maxDataPoints": 300,
