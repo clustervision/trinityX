@@ -578,6 +578,10 @@
             },
             "properties": [
               {
+                "id": "noValue",
+                "value": "0"
+              },
+              {
                 "id": "custom.width",
                 "value": 70
               }
@@ -594,6 +598,10 @@
                 "value": "mbytes"
               },
               {
+                "id": "noValue",
+                "value": "0 MiB"
+              },
+              {
                 "id": "custom.width",
                 "value": 90
               }
@@ -605,6 +613,10 @@
               "options": "gpus"
             },
             "properties": [
+              {
+                "id": "noValue",
+                "value": "0"
+              },
               {
                 "id": "custom.width",
                 "value": 65
@@ -679,7 +691,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "max without (instance) (slurm_job_allocated_cores{jobid=~\"$jobid\"})\nand on (jobid)\ntopk(200, max by (jobid) (slurm_job_runtime{jobid=~\"$jobid\"}) and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})",
+          "expr": "sum by (jobid) (max without (instance, jobstate) (slurm_job_allocated_cores{jobid=~\"$jobid\"}))\nand on (jobid)\ntopk(200, max by (jobid) (slurm_job_runtime{jobid=~\"$jobid\"}) and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})",
           "format": "table",
           "instant": true,
           "legendFormat": "__auto",
@@ -693,7 +705,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "max without (instance) (slurm_job_allocated_memory{jobid=~\"$jobid\"} > 0)\nand on (jobid)\ntopk(200, max by (jobid) (slurm_job_runtime{jobid=~\"$jobid\"}) and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})",
+          "expr": "sum by (jobid) (max without (instance, jobstate) (slurm_job_allocated_memory{jobid=~\"$jobid\"} > 0))\nand on (jobid)\ntopk(200, max by (jobid) (slurm_job_runtime{jobid=~\"$jobid\"}) and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})",
           "format": "table",
           "instant": true,
           "legendFormat": "__auto",
@@ -707,7 +719,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "max without (instance) (slurm_job_allocated_gres{jobid=~\"$jobid\", gres_type=\"gpu\"})\nand on (jobid)\ntopk(200, max by (jobid) (slurm_job_runtime{jobid=~\"$jobid\"}) and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})",
+          "expr": "sum by (jobid) (max without (instance, jobstate) (slurm_job_allocated_gres{jobid=~\"$jobid\", gres_type=\"gpu\"}))\nand on (jobid)\ntopk(200, max by (jobid) (slurm_job_runtime{jobid=~\"$jobid\"}) and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})",
           "format": "table",
           "instant": true,
           "legendFormat": "__auto",
@@ -733,19 +745,19 @@
               },
               "Value #B": {
                 "aggregations": [
-                  "sum"
+                  "max"
                 ],
                 "operation": "aggregate"
               },
               "Value #C": {
                 "aggregations": [
-                  "sum"
+                  "max"
                 ],
                 "operation": "aggregate"
               },
               "Value #D": {
                 "aggregations": [
-                  "sum"
+                  "max"
                 ],
                 "operation": "aggregate"
               },
@@ -810,9 +822,9 @@
             "excludeByName": {},
             "indexByName": {
               "Value #A (max)": 7,
-              "Value #B (sum)": 8,
-              "Value #C (sum)": 9,
-              "Value #D (sum)": 10,
+              "Value #B (max)": 8,
+              "Value #C (max)": 9,
+              "Value #D (max)": 10,
               "account (lastNotNull)": 4,
               "array_sel (lastNotNull)": 12,
               "command (lastNotNull)": 11,
@@ -825,9 +837,9 @@
             },
             "renameByName": {
               "Value #A (max)": "runtime",
-              "Value #B (sum)": "cores",
-              "Value #C (sum)": "memory",
-              "Value #D (sum)": "gpus",
+              "Value #B (max)": "cores",
+              "Value #C (max)": "memory",
+              "Value #D (max)": "gpus",
               "account (lastNotNull)": "account",
               "array_sel (lastNotNull)": "array_sel",
               "command (lastNotNull)": "command",
