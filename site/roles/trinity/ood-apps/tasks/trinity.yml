@@ -80,14 +80,14 @@
       ansible.builtin.file:
         state: link
         src: "{{ trix_ood }}/{{ ood_luna_apps_version }}"
-        dest: "{{ trix_ood }}/3.0"
+        dest: "{{ trix_ood }}/3.1"
         force: true
       when:
       - override | default(False) | bool or ood_luna_apps_download.changed
 
     - name: Create trinityx-ood luna2 app config directory
       ansible.builtin.file:
-        path: "{{ trix_ood }}/3.0/config/"
+        path: "{{ trix_ood }}/3.1/config/"
         state: directory
         mode: "0755"
         owner: root
@@ -97,7 +97,7 @@
 
     - name: Check for trinityx-ood luna app luna.ini
       ansible.builtin.stat:
-        path: "{{ trix_ood }}/3.0/config/luna.ini"
+        path: "{{ trix_ood }}/3.1/config/luna.ini"
       register: ood_luna_ini
 
     # Also when missing, so a removed luna.ini comes back without an apps upgrade.
@@ -113,7 +113,7 @@
 
     - name: Set the admin group on the trinityx-ood luna app config
       ansible.builtin.file:
-        path: "{{ trix_ood }}/3.0/config/{{ item.path }}"
+        path: "{{ trix_ood }}/3.1/config/{{ item.path }}"
         owner: root
         group: "{{ ood_apps_admin_group }}"
         mode: "{{ item.mode }}"
@@ -124,12 +124,12 @@
       # luna.ini on every run, not only when it is written.
       when:
       - "'admin-change' in ansible_run_tags or item.path == 'luna.ini'"
-      - (trix_ood + '/3.0/config/' + item.path) is exists
+      - (trix_ood + '/3.1/config/' + item.path) is exists
       tags: admin-change
 
     - name: Check for trinityx-ood trixd.ini
       ansible.builtin.stat:
-        path: "{{ trix_ood }}/3.0/config/trixd.ini"
+        path: "{{ trix_ood }}/3.1/config/trixd.ini"
       register: ood_trixd_ini
       when: enable_trixd | default(True) | bool
 
@@ -153,7 +153,7 @@
 
     - name: Install trinityx-ood custom apps python requirements
       ansible.builtin.pip:
-        requirements: "{{ trix_ood }}/3.0/{{ item.name }}/requirements.txt"
+        requirements: "{{ trix_ood }}/3.1/{{ item.name }}/requirements.txt"
         virtualenv: "{{ trix_local }}/python/"
       with_items: "{{ ood_apps }}"
       when: 
@@ -163,7 +163,7 @@
 
     - name: Symlink trinityx-ood custom apps
       ansible.builtin.file:
-        src: "{{ trix_ood }}/3.0/{{ item.name }}"
+        src: "{{ trix_ood }}/3.1/{{ item.name }}"
         dest: "{{ ood_apps_path }}/{{ item.type }}_{{ item.name }}"
         state: link
         force: yes
