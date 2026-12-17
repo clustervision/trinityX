@@ -615,7 +615,7 @@
               },
               {
                 "id": "custom.width",
-                "value": 110
+                "value": 90
               }
             ]
           },
@@ -643,12 +643,60 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "array_task"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "name"
             },
             "properties": [
               {
                 "id": "custom.minWidth",
-                "value": 230
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "user"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "account"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "partition"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
               }
             ]
           },
@@ -664,7 +712,7 @@
               },
               {
                 "id": "custom.width",
-                "value": 70
+                "value": 60
               }
             ]
           },
@@ -684,7 +732,7 @@
               },
               {
                 "id": "custom.width",
-                "value": 90
+                "value": 80
               }
             ]
           },
@@ -700,7 +748,7 @@
               },
               {
                 "id": "custom.width",
-                "value": 65
+                "value": 55
               }
             ]
           },
@@ -752,7 +800,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "label_replace(label_replace(label_replace(label_replace(label_join(\n  (\n    max by (jobid, array_job_id, array_task_id, job_name, jobstate, user, account, partition, command) (slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, array_task_id, job_name, jobstate, user, account, partition, command) (slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})\n  ),\n  \"task\", \"_\", \"array_job_id\", \"array_task_id\"), \"task\", \"\", \"task\", \"_\"), \"task\", \"$1[..]\", \"task\", \"(.+_)\"),\n  \"array_sel\", \".*\", \"array_job_id\", \"\"), \"array_sel\", \"$1\", \"array_job_id\", \"(.+)\")\n* on (jobid) group_left ()\ntopk(200, max by (jobid) (slurm_job_runtime{jobid=~\"$jobid\"}) and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_join(\n  (\n    max by (jobid, array_job_id, array_task_id, job_name, jobstate, user, account, partition) (slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, array_task_id, job_name, jobstate, user, account, partition) (slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})\n  ),\n  \"task\", \"_\", \"array_job_id\", \"array_task_id\"), \"task\", \"\", \"task\", \"_\"), \"task\", \"$1[..]\", \"task\", \"(.+_)\"),\n  \"array_sel\", \".*\", \"array_job_id\", \"\"), \"array_sel\", \"$1\", \"array_job_id\", \"(.+)\")\n* on (jobid) group_left ()\ntopk(200, max by (jobid) (slurm_job_runtime{jobid=~\"$jobid\"}) and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})",
           "format": "table",
           "instant": true,
           "legendFormat": "__auto",
@@ -848,12 +896,6 @@
                 ],
                 "operation": "aggregate"
               },
-              "command": {
-                "aggregations": [
-                  "lastNotNull"
-                ],
-                "operation": "aggregate"
-              },
               "job_name": {
                 "aggregations": [
                   "lastNotNull"
@@ -901,8 +943,7 @@
               "Value #C (max)": 9,
               "Value #D (max)": 10,
               "account (lastNotNull)": 4,
-              "array_sel (lastNotNull)": 12,
-              "command (lastNotNull)": 11,
+              "array_sel (lastNotNull)": 11,
               "job_name (lastNotNull)": 2,
               "jobid": 0,
               "jobstate (lastNotNull)": 6,
@@ -917,7 +958,6 @@
               "Value #D (max)": "gpus",
               "account (lastNotNull)": "account",
               "array_sel (lastNotNull)": "array_sel",
-              "command (lastNotNull)": "command",
               "job_name (lastNotNull)": "name",
               "jobstate (lastNotNull)": "state",
               "partition (lastNotNull)": "partition",
