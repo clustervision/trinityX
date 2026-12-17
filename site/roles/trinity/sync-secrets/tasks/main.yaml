@@ -52,6 +52,13 @@
       remote_src: true
       src: '/mnt/sync/'
       dest: '{{ trix_sync }}'
+      mode: preserve
+
+  # the copy leaves an unchanged file's mode alone, so a mode tightened on the primary is applied here
+  - name: Give the copied secrets the modes they have on the primary
+    shell: "cd /mnt/sync && find . -exec chmod -c --reference='{}' '{{ trix_sync }}/{}' ';'"
+    register: _sync_modes
+    changed_when: _sync_modes.stdout | length > 0
 
   - name: Umount sync
     shell: "umount -l /mnt/sync"

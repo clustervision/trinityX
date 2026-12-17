@@ -38,6 +38,7 @@
       remote_src: true
       src: "/var/lib/rancher/k3s/server/tls"
       dest: "{{ trix_sync }}/k3s/tls"
+      mode: preserve
     when: ha and primary | default(True)
 
 - name: Configure database for k3s
@@ -67,6 +68,9 @@
       remote_src: true
       src: "/etc/trinity/passwords/mysql/{{ kubernetes_sql_user }}.txt"
       dest: "{{ trix_sync }}/k3s/{{ kubernetes_sql_user }}.txt"
+      owner: root
+      group: root
+      mode: '0600'
     when: ha and primary | default(True)
 
   - name: Create DB for k3s
