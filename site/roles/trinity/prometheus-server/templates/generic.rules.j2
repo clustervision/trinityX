@@ -214,12 +214,12 @@ groups:
       description: '{% raw %}Clock out of sync by more than 1s (current value: {{ $value }}){% endraw %}'
 
   - alert: ExcessiveTCPConnections
-    expr: 'node_netstat_Tcp_CurrEstab > 1000'
+    expr: 'node_netstat_Tcp_CurrEstab > 10000'
     labels:
       severity: warning
       category: generic
     annotations:
-      description: '{% raw %}Server has more than 1000 established TCP connections (current value: {{ $value }}){% endraw %}'
+      description: '{% raw %}Server has more than 10,000 established TCP connections (current value: {{ $value }}){% endraw %}'
 
   - alert: Failover
     expr: '(max by (node) (ha_cluster_pacemaker_resources{resource="trinity-ip", status="active"})) unless on (node) (max by (node) (ha_cluster_pacemaker_resources{resource="trinity-ip", status="active"} offset 5m))'
