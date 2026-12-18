@@ -8,7 +8,7 @@ import subprocess
 
 TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'site', 'roles', 'trinity',
                         'ood-apps', 'templates', 'jupyter', 'module.lua.j2')
-TOOLS = ('find', 'tr', 'sort', 'tail', 'which')
+TOOLS = ('find', 'tr', 'which')
 
 
 def pick_function():
