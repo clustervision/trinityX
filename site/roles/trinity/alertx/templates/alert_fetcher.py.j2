@@ -26,6 +26,8 @@ class AlertFetcher:
         """
         Private method to query the Alertmanager API and return the raw list of active alerts.
         Handles authentication and SSL warnings.
+        Raises when the alerts cannot be read: an empty list means that no alert is active,
+        and the drainer resumes nodes on that.
         """
         try:
             response = requests.get(self.url, auth=self.auth, verify=False, timeout=5)
@@ -34,8 +36,8 @@ class AlertFetcher:
             log.debug(f"Fetched {len(alerts)} total alerts from Alertmanager.")
             return alerts
         except requests.RequestException as e:
-            log.error(f"Error fetching alerts from {self.url}: {e}")
-            return []
+            log.error(f"Error fetching alerts from {self.url}, no node is drained or resumed this round: {e}")
+            raise
 
     def get_nhc_alerts(self) -> List[Dict]:
         """
