@@ -79,7 +79,7 @@
         "type": "prometheus",
         "uid": "trixprometheus"
       },
-      "description": "All arrays and jobs, the largest arrays first; scroll down for the rest.\n\nOne row per job array or regular job that matches Job State, User and Job Name. An array is one row, however many tasks it has. Click an ID to show that array or job in the panels below; its ID is then shown white on blue, and a click on it shows all jobs again.\n\nThe columns runtime, cores and memory cover running tasks only: runtime is that of the longest-running task, cores and memory are the totals of all running tasks.",
+      "description": "The first 10,000 arrays and jobs, the largest arrays first; scroll down for the rest.\n\nOne row per job array or regular job that matches Job State, User and Job Name. An array is one row, however many tasks it has. Click an ID to show that array or job in the panels below; its ID is then shown white on blue, and a click on it shows all jobs again.\n\nThe columns runtime, cores and memory cover running tasks only: runtime is that of the longest-running task, cores and memory are the totals of all running tasks.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -282,7 +282,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "waiting_tasks"
+              "options": "waiting"
             },
             "properties": [
               {
@@ -536,7 +536,7 @@
             },
             "renameByName": {
               "Value #B": "running_tasks",
-              "Value #C": "waiting_tasks",
+              "Value #C": "waiting",
               "Value #D": "runtime",
               "Value #E": "cores",
               "Value #F": "memory",
@@ -554,7 +554,7 @@
         "type": "prometheus",
         "uid": "trixprometheus"
       },
-      "description": "All jobs and array tasks of the selection, the longest running first; scroll down for the rest.\n\nOne row per job or array task that matches the selection above. Click a job ID to show only that one. The title names the picked array or job; the icon beside it leads back to the view PJS opens with.",
+      "description": "The first 10,000 jobs and array tasks of the selection, the longest running first; scroll down for the rest.\n\nOne row per job or array task that matches the selection above. Click a job ID to show only that one. The title names the picked array or job; the icon beside it leads back to the view PJS opens with.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -2517,7 +2517,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum ((slurm_job_allocated_gres{jobid=~\"$jobid\", jobstate=\"RUNNING\", gres_type=\"gpu\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}))",
+          "expr": "sum (max without (instance) ((slurm_job_allocated_gres{jobid=~\"$jobid\", jobstate=\"RUNNING\", gres_type=\"gpu\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})))",
           "hide": false,
           "instant": false,
           "legendFormat": "gpu_allocated",
@@ -2670,7 +2670,7 @@
             "uid": "${prometheus_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum ((slurm_job_allocated_gres{jobid=~\"$jobid\", jobstate=\"RUNNING\", gres_type=\"gpu\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"}))",
+          "expr": "sum (max without (instance) ((slurm_job_allocated_gres{jobid=~\"$jobid\", jobstate=\"RUNNING\", gres_type=\"gpu\"} and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate!=\"PENDING\"})))",
           "hide": false,
           "instant": false,
           "interval": "",
