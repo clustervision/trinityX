@@ -33,18 +33,21 @@ end
 
 -- Function to get the highest Python3 executable, defaulting to 'python3' if no specific version is found
 local function get_highest_python()
-    -- This command finds all python3.x executables, sorts them, and picks the highest version
+    -- Names such as python3.14-config match here too; only python3.<minor> is compared below
     local find_cmd = [[
-        find $(echo "$PATH" | tr ':' ' ') -maxdepth 1 -type f -executable -name "python3.*" 2>/dev/null | 
-        sort -V | 
-        tail -n1
+        find $(echo "$PATH" | tr ':' ' ') -maxdepth 1 -type f -executable -name "python3.*" 2>/dev/null
     ]]
+    local result, highest = nil, -1
     local handle = io.popen(find_cmd)
-    local result = handle:read("*a")
+    for path in handle:lines() do
+        local minor = tonumber(path:match("/python3%.(%d+)$"))
+        if minor and minor > highest then
+            result, highest = path, minor
+        end
+    end
     handle:close()
-    result = result:gsub("%s+", "") -- Trim any whitespace
     
-    if result and result ~= "" then
+    if result then
         return result
     else
         -- Fallback to 'python3'
