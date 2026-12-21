@@ -3,6 +3,7 @@
 set -o pipefail
 
 CONFIG_FILE="${REMOTE_ASSISTANCE_CONFIG:-/etc/remote-assistance.conf}"
+ACCEPTED_FILE=/etc/trinity/remote-assistance.accepted
 NON_INTERACTIVE=false
 
 usage() {
@@ -15,6 +16,10 @@ Configuration is read from /etc/remote-assistance.conf by default. Values from
 that file can be overridden by environment variables with the same names.
 When --non-interactive is used, missing required values fail fast instead of
 prompting; this is the mode used by remote-assistance.service.
+
+The first run by hand asks to accept ClusterVision's terms and conditions and
+records the answer in /etc/trinity/remote-assistance.accepted. The service does
+not start before that.
 EOF
 }
 
@@ -124,7 +129,12 @@ prompt_value() {
   printf -v "$__var" '%s' "$value"
 }
 
+# systemd starts the service without HOME.
+HOME="${HOME:-$(getent passwd "$(id -u)" | cut -d: -f6)}"
+
 # Defaults. The config file below may override these values.
+REMOTE_ASSISTANCE_TERMS_URL="${REMOTE_ASSISTANCE_TERMS_URL:-https://clustervision.com/wp-content/uploads/2024/09/Terms-and-Conditions-2024.pdf}"
+REMOTE_ASSISTANCE_TERMS_VERSION="${REMOTE_ASSISTANCE_TERMS_VERSION:-2024}"
 REMOTE_ASSISTANCE_PRIVATE_KEY="${REMOTE_ASSISTANCE_PRIVATE_KEY:-${HOME}/.ssh/id_rsa}"
 REMOTE_ASSISTANCE_PUBLIC_KEY="${REMOTE_ASSISTANCE_PUBLIC_KEY:-}"
 REMOTE_ASSISTANCE_USE_PROXY="${REMOTE_ASSISTANCE_USE_PROXY:-n}"
@@ -156,6 +166,29 @@ if [ -f "$CONFIG_FILE" ]
 then
   # shellcheck source=/dev/null
   . "$CONFIG_FILE"
+fi
+
+if [ ! -f "$ACCEPTED_FILE" ]
+then
+  if [ "$NON_INTERACTIVE" = true ]
+  then
+    warn "the terms and conditions have not been accepted on this host. run $0 once by hand as root and accept them; the service can start after that."
+    # The unit does not restart on this status (RestartPreventExitStatus).
+    exit 6
+  fi
+
+  log "by using remote assistance you agree with ClusterVision's terms and conditions (${REMOTE_ASSISTANCE_TERMS_VERSION}):"
+  log "$REMOTE_ASSISTANCE_TERMS_URL"
+  prompt_value terms_accepted "do you agree with the terms and conditions and allow a ClusterVision engineer ssh access to this cluster? (y/n): " "n"
+  if ! is_yes "$terms_accepted"
+  then
+    echo "terms and conditions not accepted. no tunnel opened."
+    exit 0
+  fi
+  if ! printf 'accepted_by=%s\naccepted_at=%s\nterms_version=%s\n' "$(logname 2>/dev/null || id -un)" "$(date -Is)" "$REMOTE_ASSISTANCE_TERMS_VERSION" > "$ACCEPTED_FILE"
+  then
+    warn "could not write $ACCEPTED_FILE. the service will not start until this script has run as root."
+  fi
 fi
 
 nc_bin=false
