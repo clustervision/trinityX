@@ -161,6 +161,29 @@
       - override | default(False) | bool or ood_luna_apps_download.changed
       tags: install-only
 
+    # The Slurm app needs trinityx_config_blocks and trinityx_config_slurm, with trixd or
+    # without; the config-slurm role installs them only where trixd is not enabled.
+    - name: Check for the Slurm app's config_blocks and config_slurm pip packages
+      ansible.builtin.command: "{{ trix_local }}/python/bin/python3 -c 'import trinityx_config_blocks, trinityx_config_slurm'"
+      register: ood_slurm_wheels
+      changed_when: false
+      failed_when: false
+      when:
+        - on_controller
+        - ood_apps | selectattr('name', 'equalto', 'slurm') | list | length > 0
+      tags: install-only
+
+    # Also when missing, so an existing cluster gets them without an apps upgrade.
+    - name: Install the Slurm app's config_blocks and config_slurm pip packages
+      ansible.builtin.include_role:
+        name: trinity/config-slurm
+        tasks_from: wheels
+      when:
+        - on_controller
+        - ood_apps | selectattr('name', 'equalto', 'slurm') | list | length > 0
+        - override | default(False) | bool or ood_luna_apps_download.changed or ood_slurm_wheels.rc != 0
+      tags: install-only
+
     - name: Symlink trinityx-ood custom apps
       ansible.builtin.file:
         src: "{{ trix_ood }}/3.1/{{ item.name }}"
