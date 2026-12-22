@@ -1,0 +1,39 @@
+---
+- name: Airgap. Load a variable file based on the OS type, or a default if not found. Using free-form to specify the file.
+  include_vars: "{{ item }}"
+  with_first_found:
+    - "airgap/{{ ansible_distribution }}{{ ansible_distribution_major_version}}.yaml"
+    - "airgap/{{ ansible_os_family }}{{ ansible_distribution_major_version}}.yaml"
+    - "airgap/{{ ansible_distribution }}.yaml"
+    - "airgap/{{ ansible_os_family }}.yaml"
+    - "airgap/main.yaml"
+  no_log: true
+  ignore_errors: true
+  when: is_airgap | default(False)
+
+- name: Install luna2 packages
+  yum:
+    name: '{{ luna2_packages }}'
+    state: present
+    enablerepo: luna2
+  retries: "{{ rpm_retries | default(3) }}"
+  delay: "{{ rpm_delay | default(15) }}"
+  # an Ubuntu login image has no luna2-python; ood-apps creates the virtualenv there
+  when: ansible_os_family == "RedHat"
+  tags: install-only
+
+# Install config_blocks pip package inside the Luna2 virtualenv
+- name: Install config_blocks pip package
+  ansible.builtin.pip:
+    name: '{{config_slurm_noarch_pip_repository}}/config-blocks/{{ config_blocks_wheel }}'
+    virtualenv: '{{ trix_local }}/python' 
+    extra_args: "--upgrade"
+  tags: install-only
+
+# Install config_slurm pip package inside the Luna2 virtualenv
+- name: Install config_slurm pip package
+  ansible.builtin.pip:
+    name: '{{config_slurm_noarch_pip_repository}}/config-slurm/{{ config_slurm_wheel }}'
+    virtualenv: '{{ trix_local }}/python' 
+    extra_args: "--upgrade"
+  tags: install-only
