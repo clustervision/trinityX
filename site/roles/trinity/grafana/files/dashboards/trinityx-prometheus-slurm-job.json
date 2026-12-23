@@ -420,7 +420,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "count by (plain_id, array_job_id) (\nlabel_replace(label_replace(\n  max by (jobid, array_job_id) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", jobstate=\"RUNNING\"}),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n)\nand on (plain_id, array_job_id)\ntopk(10000, count by (plain_id, array_job_id, job_name, user, account) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n))",
+          "expr": "label_join(\ncount by (plain_id, array_job_id) (\nlabel_replace(label_replace(\n  max by (jobid, array_job_id) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", jobstate=\"RUNNING\"}),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n)\nand on (plain_id, array_job_id)\ntopk(10000, count by (plain_id, array_job_id, job_name, user, account) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n)),\n\"row_id\", \"\", \"array_job_id\", \"plain_id\")\nor\nlabel_replace(vector(0), \"row_id\", \"none\", \"\", \"\")",
           "format": "table",
           "instant": true,
           "legendFormat": "__auto",
@@ -434,7 +434,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "count by (plain_id, array_job_id) (\nlabel_replace(label_replace(\n  max by (jobid, array_job_id) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", jobstate=\"PENDING\"}),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n)\nand on (plain_id, array_job_id)\ntopk(10000, count by (plain_id, array_job_id, job_name, user, account) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n))",
+          "expr": "label_join(\ncount by (plain_id, array_job_id) (\nlabel_replace(label_replace(\n  max by (jobid, array_job_id) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", jobstate=\"PENDING\"}),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n)\nand on (plain_id, array_job_id)\ntopk(10000, count by (plain_id, array_job_id, job_name, user, account) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n)),\n\"row_id\", \"\", \"array_job_id\", \"plain_id\")\nor\nlabel_replace(vector(0), \"row_id\", \"none\", \"\", \"\")",
           "format": "table",
           "instant": true,
           "legendFormat": "__auto",
@@ -448,7 +448,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "max by (plain_id, array_job_id) (\nlabel_replace(label_replace(\n  max by (jobid, array_job_id) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", jobstate=\"RUNNING\"}),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n  * on (jobid) group_left ()\n  max by (jobid) (slurm_job_runtime{jobstate=\"RUNNING\"})\n)\nand on (plain_id, array_job_id)\ntopk(10000, count by (plain_id, array_job_id, job_name, user, account) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n))",
+          "expr": "label_join(\nmax by (plain_id, array_job_id) (\nlabel_replace(label_replace(\n  max by (jobid, array_job_id) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", jobstate=\"RUNNING\"}),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n  * on (jobid) group_left ()\n  max by (jobid) (slurm_job_runtime{jobstate=\"RUNNING\"})\n)\nand on (plain_id, array_job_id)\ntopk(10000, count by (plain_id, array_job_id, job_name, user, account) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n)),\n\"row_id\", \"\", \"array_job_id\", \"plain_id\")\nor\nlabel_replace(vector(0), \"row_id\", \"none\", \"\", \"\")",
           "format": "table",
           "instant": true,
           "legendFormat": "__auto",
@@ -462,7 +462,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "sum by (plain_id, array_job_id) (\nlabel_replace(label_replace(\n  max by (jobid, array_job_id) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", jobstate=\"RUNNING\"}),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n  * on (jobid) group_left ()\n  sum by (jobid) (max without (instance) (slurm_job_allocated_cores{jobstate=\"RUNNING\"}))\n)\nand on (plain_id, array_job_id)\ntopk(10000, count by (plain_id, array_job_id, job_name, user, account) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n))",
+          "expr": "label_join(\nsum by (plain_id, array_job_id) (\nlabel_replace(label_replace(\n  max by (jobid, array_job_id) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", jobstate=\"RUNNING\"}),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n  * on (jobid) group_left ()\n  sum by (jobid) (max without (instance) (slurm_job_allocated_cores{jobstate=\"RUNNING\"}))\n)\nand on (plain_id, array_job_id)\ntopk(10000, count by (plain_id, array_job_id, job_name, user, account) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n)),\n\"row_id\", \"\", \"array_job_id\", \"plain_id\")\nor\nlabel_replace(vector(0), \"row_id\", \"none\", \"\", \"\")",
           "format": "table",
           "instant": true,
           "legendFormat": "__auto",
@@ -476,7 +476,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "sum by (plain_id, array_job_id) (\nlabel_replace(label_replace(\n  max by (jobid, array_job_id) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", jobstate=\"RUNNING\"}),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n  * on (jobid) group_left ()\n  sum by (jobid) (max without (instance) (slurm_job_allocated_memory{jobstate=\"RUNNING\"}))\n)\nand on (plain_id, array_job_id)\ntopk(10000, count by (plain_id, array_job_id, job_name, user, account) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n))",
+          "expr": "label_join(\nsum by (plain_id, array_job_id) (\nlabel_replace(label_replace(\n  max by (jobid, array_job_id) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", jobstate=\"RUNNING\"}),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n  * on (jobid) group_left ()\n  sum by (jobid) (max without (instance) (slurm_job_allocated_memory{jobstate=\"RUNNING\"}))\n)\nand on (plain_id, array_job_id)\ntopk(10000, count by (plain_id, array_job_id, job_name, user, account) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n)),\n\"row_id\", \"\", \"array_job_id\", \"plain_id\")\nor\nlabel_replace(vector(0), \"row_id\", \"none\", \"\", \"\")",
           "format": "table",
           "instant": true,
           "legendFormat": "__auto",
@@ -490,7 +490,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "topk by (plain_id, array_job_id) (1, count by (plain_id, array_job_id, partition) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, partition) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, partition) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n))\nand on (plain_id, array_job_id)\ntopk(10000, count by (plain_id, array_job_id, job_name, user, account) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n))",
+          "expr": "label_join(\ntopk by (plain_id, array_job_id) (1, count by (plain_id, array_job_id, partition) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, partition) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, partition) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n))\nand on (plain_id, array_job_id)\ntopk(10000, count by (plain_id, array_job_id, job_name, user, account) (\nlabel_replace(label_replace(\n  (\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\", job_name!=\"\"})\n    or on (jobid)\n    max by (jobid, array_job_id, job_name, user, account) (slurm_job_info{jobstate=~\"$job_state\", user=~\"$user\", job_name=~\"$job_name\"})\n  ),\n  \"plain_id\", \"$1\", \"jobid\", \"(.+)\"), \"plain_id\", \"\", \"array_job_id\", \".+\")\n)),\n\"row_id\", \"\", \"array_job_id\", \"plain_id\")",
           "format": "table",
           "instant": true,
           "legendFormat": "__auto",
@@ -503,6 +503,24 @@
         {
           "id": "merge",
           "options": {}
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "filters": [
+              {
+                "config": {
+                  "id": "equal",
+                  "options": {
+                    "value": "none"
+                  }
+                },
+                "fieldName": "row_id"
+              }
+            ],
+            "match": "any",
+            "type": "exclude"
+          }
         },
         {
           "id": "organize",
@@ -837,7 +855,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "sum by (jobid) (max without (instance, jobstate) (slurm_job_allocated_cores{jobid=~\"$jobid\"}))\nand on (jobid)\ntopk(10000, max by (jobid) (slurm_job_runtime{jobid=~\"$jobid\"}) and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})",
+          "expr": "sum by (jobid) (max without (instance, jobstate) (slurm_job_allocated_cores{jobid=~\"$jobid\"}))\nand on (jobid)\ntopk(10000, max by (jobid) (slurm_job_runtime{jobid=~\"$jobid\"}) and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})\nor\nlabel_replace(vector(0), \"jobid\", \"none\", \"\", \"\")\nand on ()\ncount(slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})",
           "format": "table",
           "instant": true,
           "legendFormat": "__auto",
@@ -851,7 +869,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "sum by (jobid) (max without (instance, jobstate) (slurm_job_allocated_memory{jobid=~\"$jobid\"} > 0))\nand on (jobid)\ntopk(10000, max by (jobid) (slurm_job_runtime{jobid=~\"$jobid\"}) and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})",
+          "expr": "sum by (jobid) (max without (instance, jobstate) (slurm_job_allocated_memory{jobid=~\"$jobid\"} > 0))\nand on (jobid)\ntopk(10000, max by (jobid) (slurm_job_runtime{jobid=~\"$jobid\"}) and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})\nor\nlabel_replace(vector(0), \"jobid\", \"none\", \"\", \"\")\nand on ()\ncount(slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})",
           "format": "table",
           "instant": true,
           "legendFormat": "__auto",
@@ -865,7 +883,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "sum by (jobid) (max without (instance, jobstate) (slurm_job_allocated_gres{jobid=~\"$jobid\", gres_type=\"gpu\"}))\nand on (jobid)\ntopk(10000, max by (jobid) (slurm_job_runtime{jobid=~\"$jobid\"}) and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})",
+          "expr": "sum by (jobid) (max without (instance, jobstate) (slurm_job_allocated_gres{jobid=~\"$jobid\", gres_type=\"gpu\"}))\nand on (jobid)\ntopk(10000, max by (jobid) (slurm_job_runtime{jobid=~\"$jobid\"}) and on (jobid) slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})\nor\nlabel_replace(vector(0), \"jobid\", \"none\", \"\", \"\")\nand on ()\ncount(slurm_job_info{jobid=~\"$jobid\", array_job_id=~\"$array\", array_task_id=~\"$task\", user=~\"$user\", job_name=~\"$job_name\", jobstate=~\"$job_state\"})",
           "format": "table",
           "instant": true,
           "legendFormat": "__auto",
@@ -878,6 +896,24 @@
         {
           "id": "merge",
           "options": {}
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "filters": [
+              {
+                "config": {
+                  "id": "equal",
+                  "options": {
+                    "value": "none"
+                  }
+                },
+                "fieldName": "jobid"
+              }
+            ],
+            "match": "any",
+            "type": "exclude"
+          }
         },
         {
           "id": "groupBy",
