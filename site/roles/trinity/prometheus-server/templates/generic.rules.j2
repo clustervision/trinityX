@@ -165,8 +165,10 @@ groups:
 
 
 
+  # MemAvailable is the kernel's own estimate of what can be freed. The ZFS ARC is not
+  # in it: the part above its minimum is added where a controller has ZFS.
   - alert: HighMemoryUsage75PercentOnController
-    expr: '(node_memory_MemFree_bytes{job="luna_controllers"} + node_memory_Cached_bytes{job="luna_controllers"} + node_memory_Buffers_bytes{job="luna_controllers"}) / node_memory_MemTotal_bytes{job="luna_controllers"} < 0.25'
+    expr: '((node_memory_MemAvailable_bytes{job="luna_controllers"} + clamp_min(node_zfs_arc_size{job="luna_controllers"} - node_zfs_arc_c_min{job="luna_controllers"}, 0)) or node_memory_MemAvailable_bytes{job="luna_controllers"}) / node_memory_MemTotal_bytes{job="luna_controllers"} < 0.25'
     for: 1h
     labels:
       severity: warning
@@ -175,7 +177,7 @@ groups:
       description: '{% raw %}High memory usage on controller for more than 1h{% endraw %}'
 
   - alert: HighMemoryUsage95PercentOnController
-    expr: '(node_memory_MemFree_bytes{job="luna_controllers"} + node_memory_Cached_bytes{job="luna_controllers"} + node_memory_Buffers_bytes{job="luna_controllers"}) / node_memory_MemTotal_bytes{job="luna_controllers"} < 0.05'
+    expr: '((node_memory_MemAvailable_bytes{job="luna_controllers"} + clamp_min(node_zfs_arc_size{job="luna_controllers"} - node_zfs_arc_c_min{job="luna_controllers"}, 0)) or node_memory_MemAvailable_bytes{job="luna_controllers"}) / node_memory_MemTotal_bytes{job="luna_controllers"} < 0.05'
     for: 1h
     labels:
       severity: danger
@@ -186,22 +188,22 @@ groups:
 
 
   - alert: SwappingOnController
-    expr: '(node_memory_SwapCached_bytes{job="luna_controllers"} / node_memory_SwapTotal_bytes{job="luna_controllers"} > 0.5) or (node_memory_SwapCached_bytes{job="luna_controllers"} > 1e9)'
+    expr: '(node_memory_SwapTotal_bytes{job="luna_controllers"} - node_memory_SwapFree_bytes{job="luna_controllers"}) / node_memory_SwapTotal_bytes{job="luna_controllers"} > 0.5'
     for: 15m
     labels:
       severity: critical
       category: generic
     annotations:
-      description: '{% raw %}Swap usage above 50% or 1GB {% endraw %}'
+      description: '{% raw %}Swap usage above 50%{% endraw %}'
   
   - alert: SwappingOnNodes
-    expr: '(node_memory_SwapCached_bytes{job="luna_nodes"} / node_memory_SwapTotal_bytes{job="luna_nodes"} > 0.5) or (node_memory_SwapCached_bytes{job="luna_nodes"} > 1e9)'
+    expr: '(node_memory_SwapTotal_bytes{job="luna_nodes"} - node_memory_SwapFree_bytes{job="luna_nodes"}) / node_memory_SwapTotal_bytes{job="luna_nodes"} > 0.5'
     for: 15m
     labels:
       severity: danger
       category: generic
     annotations:
-      description: '{% raw %}Swap usage above 50% or 1GB{% endraw %}'
+      description: '{% raw %}Swap usage above 50%{% endraw %}'
 
 
 
