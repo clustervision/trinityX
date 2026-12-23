@@ -37,7 +37,7 @@ BIND_PASSWORD = 'pa;ss #w%ord=1'
 
 def render(tmp_path, template, variables):
     """Have ansible render the template on localhost and return the text it wrote."""
-    role = os.path.dirname(os.path.dirname(template))
+    role = template[:template.rindex(os.sep + 'templates' + os.sep)]
     task = {'name': 'Render', 'ansible.builtin.template': {'src': template, 'dest': str(tmp_path / 'rendered.ini')}}
     play = {'hosts': 'localhost', 'connection': 'local', 'gather_facts': False,
             'vars_files': [os.path.join(role, 'defaults', 'main.yml')],

@@ -1,11 +1,18 @@
-{% if ood_brand == 'TrinityX' %}
+{# httpd on EL 10 denies writable and executable memory, which the JIT of Node.js needs #}
+{% set node_jitless = ansible_os_family == "RedHat" and ansible_distribution_major_version|int >= 10 %}
+{% if ood_brand == 'TrinityX' or node_jitless %}
 pun_custom_env:
+{% endif %}
+{% if ood_brand == 'TrinityX' %}
   OOD_DASHBOARD_TITLE: "TrinityX Cluster Portal"
   OOD_BRAND_BG_COLOR: "#e7e7e7"
   OOD_BRAND_LINK_ACTIVE_BG_COLOR: "#f2bb02"
   OOD_NAVBAR_TYPE: "default"
   OOD_DASHBOARD_LOGO: "/public/logo.png"
   OOD_DASHBOARD_HEADER_IMG_LOGO: "/public/logo.png"
+{% endif %}
+{% if node_jitless %}
+  NODE_OPTIONS: "--jitless"
 {% endif %}
 passenger_python: "{{ trix_local }}/python/bin/python3"
 proxy_user: "{{ ood_user }}"
