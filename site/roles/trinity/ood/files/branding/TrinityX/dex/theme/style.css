@@ -1,0 +1,179 @@
+/* TrinityX sign-in page of Open OnDemand, served by Dex */
+
+/* Geist ships with the theme: the sign-in page loads nothing from another host */
+@font-face { font-family: 'Geist'; font-style: normal; font-weight: 300; font-display: swap; src: url('fonts/geist-sans-latin-300-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Geist'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/geist-sans-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Geist'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/geist-sans-latin-500-normal.woff2') format('woff2'); }
+
+:root {
+  --tx-purple: #6969FF;
+  --tx-purple-hover: #5656EB;
+  --ink: #1B1F2E;
+  --ink-muted: #6B7280;
+  --field-bg: #F1F2F6;
+  --field-bg-hover: #E9EBF2;
+  --field-label: #3F4558;
+  --danger: #C62B2B;
+  --danger-bg: #FCEBEB;
+  --radius: 8px;
+  --font: 'Geist', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  font-family: var(--font);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Full-bleed gradient: full height visible, sides trim on wide screens */
+.login {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  gap: 48px;
+  padding: 56px clamp(24px, 6vw, 96px);
+  color: #fff;
+  background-color: #E8742F;
+  background-image: url('img/tx-gradient.jpg');
+  background-image: image-set(url('img/tx-gradient.webp') type('image/webp'), url('img/tx-gradient.jpg') type('image/jpeg'));
+  background-repeat: no-repeat;
+  background-position: 50% 50%;
+  background-size: cover;
+}
+
+
+.login__brand {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.login__tx-logo { width: 180px; height: auto; display: block; }
+
+.login__title {
+  margin: 0 0 auto;
+  padding-top: 18vh;
+  font-size: clamp(40px, 4.6vw, 68px);
+  font-weight: 300;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+.login__title span { display: block; }
+
+/* White card */
+.login__card {
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 28px 28px 24px;
+  border-radius: 20px;
+  background: #fff;
+  color: var(--ink);
+}
+
+/* Open OnDemand logo, white, bottom-left corner */
+.login { position: relative; }
+.login__ood-logo { position: absolute; left: clamp(24px, 3vw, 48px); bottom: clamp(24px, 3vw, 40px); width: 140px; height: auto; }
+
+.login__heading { margin: 0 0 2px; font-size: 20px; font-weight: 500; }
+
+.login__error {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 14px;
+}
+
+/* The site's own notice, loginAlertMessage in the portal configuration */
+.login__notice {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--field-bg);
+  font-size: 14px;
+}
+
+/* Light label-in-field inputs, dark text */
+.field {
+  display: block;
+  padding: 8px 14px 7px;
+  border-radius: var(--radius);
+  background: var(--field-bg);
+  cursor: text;
+  transition: background-color .15s, box-shadow .15s;
+}
+.field:hover { background: var(--field-bg-hover); }
+.field:focus-within { background: #fff; box-shadow: 0 0 0 2px var(--tx-purple); }
+
+.field__label { display: block; font-size: 12px; font-weight: 500; color: var(--field-label); }
+
+.field__input {
+  width: 100%;
+  padding: 2px 0 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  caret-color: var(--tx-purple);
+  outline: none;
+}
+
+/* Stop browser autofill turning the fields yellow */
+.field__input:-webkit-autofill,
+.field__input:-webkit-autofill:hover,
+.field__input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--ink);
+  -webkit-box-shadow: 0 0 0 1000px var(--field-bg) inset;
+  transition: background-color 9999s;
+}
+
+.btn {
+  margin-top: 4px;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--tx-purple);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color .15s, transform .05s;
+}
+.btn:hover { background: var(--tx-purple-hover); }
+.btn:active { transform: scale(.99); }
+.btn:focus-visible { outline: 2px solid var(--tx-purple); outline-offset: 2px; }
+
+.login__hint { margin: 0; font-size: 13px; color: var(--ink-muted); text-align: center; }
+.login__hint a { color: var(--tx-purple); }
+
+/* Narrow screens: title on top, card below */
+@media (max-width: 820px) {
+  .login { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 28px 20px; align-content: start; }
+  .login__tx-logo { width: 130px; }
+  .login__title { padding-top: 28px; font-size: 32px; }
+  .login__title span { display: inline; }
+  .login__card { padding: 26px; }
+}
+
+/* Centred variant (website hero style): add class="login login--centred" */
+.login--centred { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 40px; padding-bottom: 120px; text-align: center; }
+.login--centred .login__brand { align-items: center; gap: 44px; }
+.login--centred .login__title { padding-top: 0; font-size: clamp(34px, 3.8vw, 56px); }
+.login--centred .login__title span { display: block; }
+.login--centred .login__card { width: 100%; max-width: 360px; text-align: left; }
+
+@media (max-width: 820px) {
+  .login--centred { padding: 40px 20px 96px; gap: 28px; }
+  .login--centred .login__brand { gap: 24px; }
+  .login--centred .login__title { font-size: 26px; }
+  .login__ood-logo { width: 110px; }
+}
