@@ -70,14 +70,15 @@
     - ha | default(False)
 # -- end sync
 
+# Changed on the cluster afterwards: written when absent, or on override.
 - name: Copy alertmanager config
   ansible.builtin.template:
-    force: true
+    force: "{{ override | default(False) | bool }}"
     src: alertmanager.yml.j2
     dest: "{{ prometheus_alertmanager_config_dir }}/alertmanager.yml"
     owner: "{{prometheus_alertmanager_system_user}}"
     group: "{{prometheus_alertmanager_system_group}}"
-    mode: 0644
+    mode: 0640
     validate: "{{ _prometheus_alertmanager_binary_install_dir }}/amtool check-config %s"
   notify:
     - restart prometheus-alertmanager
