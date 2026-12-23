@@ -380,6 +380,30 @@
   ansible.builtin.include_tasks: pam-auth.yml
   tags: install-only
 
+# Dex serves the theme folder as it is; nothing in it belongs to the ondemand-dex package.
+- name: Copy the TrinityX sign-in page theme for Dex
+  ansible.builtin.copy:
+    src: branding/TrinityX/dex/theme/
+    dest: /usr/share/ondemand-dex/web/themes/ondemand/trinityx/
+    mode: "0644"
+    directory_mode: "0755"
+    owner: root
+    group: root
+  when: ood_brand == "TrinityX"
+  tags: branding
+
+# Dex reads its templates only when it starts.
+- name: Apply the TrinityX sign-in page to Dex
+  ansible.builtin.copy:
+    src: branding/TrinityX/dex/password.html
+    dest: /usr/share/ondemand-dex/web/templates/password.html
+    mode: "0644"
+    owner: root
+    group: root
+  when: ood_brand == "TrinityX"
+  notify: Restart ondemand-dex
+  tags: branding
+
 - name: Include tasks for login image
   ansible.builtin.include_tasks: login.yml
 
