@@ -75,6 +75,18 @@
     delay: "{{ rpm_delay | default(15) }}"
     tags: install-only
 
+  - name: Copy Slurm accounting DB password from sync
+    copy:
+      remote_src: true
+      src: '{{ trix_sync }}/slurm/{{ slurmdbd_sql_user }}.txt'
+      dest: '/etc/trinity/passwords/mysql/{{ slurmdbd_sql_user }}.txt'
+      owner: root
+      group: root
+      mode: '0600'
+    when:
+      - not primary | default(False)
+      - ha | default(False)
+
   - name: Generate password for DB user and save it to /etc/trinity/passwords
     set_fact:
       tmp_pwd: '{{ lookup("password",
@@ -484,6 +496,23 @@
         password: '{{ slurmdbd_sql_pwd }}'
         priv: '{{ slurmdbd_sql_db }}.*:ALL'
         state: present
+
+    # Only once the database holds it: a wrong password must not reach the other controller.
+    - block:
+        - name: Ensure Slurm sync directory exists
+          file:
+            path: '{{ trix_sync }}/slurm'
+            state: directory
+
+        - name: Add Slurm accounting DB password to sync
+          copy:
+            remote_src: true
+            src: '/etc/trinity/passwords/mysql/{{ slurmdbd_sql_user }}.txt'
+            dest: '{{ trix_sync }}/slurm/'
+            owner: root
+            group: root
+            mode: '0600'
+      when: ha | default(False)
 
     - name: Copy static configuration files
       copy:
