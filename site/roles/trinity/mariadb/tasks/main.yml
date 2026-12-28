@@ -1,6 +1,27 @@
 ---
 # tasks for mariadb role
 
+- block:
+  - name: Ensure MariaDB password directory exists
+    file:
+      path: '/etc/trinity/passwords/mysql'
+      state: directory
+      owner: root
+      group: root
+      mode: '0700'
+
+  - name: Copy MariaDB root password from sync
+    copy:
+      remote_src: true
+      src: '{{ trix_sync }}/mariadb/root.txt'
+      dest: '/etc/trinity/passwords/mysql/root.txt'
+      owner: root
+      group: root
+      mode: '0600'
+  when:
+    - not primary | default(False)
+    - ha | default(False)
+
 - name: Generate or Get root password from /etc/trinity/passwords
   set_fact:
     mysql_root_pwd: "{{ lookup('password',
@@ -145,6 +166,23 @@
       host_all: true
       check_implicit_admin: true
       state: present
+
+  # Only after the login above has proven it: a wrong password must not reach the other controller.
+  - block:
+    - name: Ensure MariaDB sync directory exists
+      file:
+        path: '{{ trix_sync }}/mariadb'
+        state: directory
+
+    - name: Add MariaDB root password to sync
+      copy:
+        remote_src: true
+        src: '/etc/trinity/passwords/mysql/root.txt'
+        dest: '{{ trix_sync }}/mariadb/'
+        owner: root
+        group: root
+        mode: '0600'
+    when: ha | default(False)
 
   - name: Remove anonymous users
     action:
