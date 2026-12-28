@@ -16,21 +16,16 @@
 # --- controller: sol-grab (on-demand SOL capture for the nodeboot GUI's
 # console panel) ---
 #
-# The daemon ships here, rendered from templates/sol_grab.py.j2, the same way
-# the alertx drainer and history daemons do. It imports the SOL machinery from
-# luna2-utils (utils.lconsole) out of the TrinityX python environment, so the
-# luna2 role must have installed luna2-utils first — controller.yml already
-# orders it that way. That import is the whole cross-repo dependency; the names
-# are listed at the top of sol_grab.py.
+# The program is luna2-utils' sol-grab, which the luna2 role installs into the
+# TrinityX python environment before this role runs: controller.yml orders it
+# that way. This role writes its ini and its unit, and manages the service.
 
 - block:
-  - name: Ensure sol-grab daemon directory exists
+  - name: Remove the sol-grab program of before luna2-utils carried it
     file:
       path: "{{ node_console_sol_grab_daemon_dir }}"
-      state: directory
-      owner: root
-      group: root
-      mode: '0755'
+      state: absent
+    notify: restart sol-grab
 
   - name: Ensure sol-grab config directory exists
     file:
@@ -57,15 +52,6 @@
       mode: '0640'
     notify: restart sol-grab
 
-  - name: Install the sol-grab daemon
-    template:
-      src: 'sol_grab.py.j2'
-      dest: "{{ node_console_sol_grab_daemon_dir }}/sol_grab.py"
-      owner: root
-      group: root
-      mode: '0750'
-    notify: restart sol-grab
-
   - name: Deploy sol-grab systemd service
     template:
       src: 'sol-grab.service.j2'
@@ -78,7 +64,8 @@
   - name: Manage the sol-grab service
     systemd:
       name: "{{ node_console_sol_grab_service_name }}"
-      state: "{{ 'started' if node_console_sol_grab_enable else 'stopped' }}"
+      # Restarted on every run: a newer luna2-utils brings a newer sol-grab.
+      state: "{{ 'restarted' if node_console_sol_grab_enable else 'stopped' }}"
       enabled: "{{ node_console_sol_grab_enable }}"
       daemon_reload: true
   when: on_controller | default(False)
