@@ -1,5 +1,17 @@
 ---
 
+# The password is read, not generated, so an image cannot carry one Luna was never given.
+- name: Fail plainly when the node account was never made
+  fail:
+    msg: >-
+      {{ luna_node_password_file }} is missing. It holds the password of the Luna
+      account a node signs in with; run controller.yml on this controller first.
+  when:
+    - trix_luna is defined
+    - (on_controller | default(False) and image_path is defined)
+      or in_image | default(False) or on_node | default(False)
+    - luna_node_password_file is not file
+
 - block:
   - name: Create node config directory
     file:
