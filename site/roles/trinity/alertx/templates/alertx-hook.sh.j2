@@ -110,6 +110,11 @@ fi
 # the actual calls
 # -------------------------------------------------------
 
+# One sign-in request; the answer lands in /tmp/token.json.
+function post_signin {
+    curl $INSECURE -X POST -H "Content-Type: application/json" -d "$1" -s "${SIGNIN_URL}" > /tmp/token.json
+}
+
 function fetch_token {
     export TPM2TOOLS_TCTI="device:/dev/tpm0"
     ldconfig
@@ -117,7 +122,22 @@ function fetch_token {
     json='{"tpm_sha256":"'$TPM'","username":"'$SIGNIN_USER'","password":"'$SIGNIN_PASS'"}'
     touch /tmp/token.json
     chmod og-rwx /tmp/token.json
-    curl $INSECURE -X POST -H "Content-Type: application/json" -d "$json" -s "${SIGNIN_URL}" > /tmp/token.json
+    # the proof picks its own device, the resource manager first: not the one of the PCR read
+    tpm_key=$(TPM2TOOLS_TCTI='' luna-tpm-proof key 2> /dev/null)
+    request=$json
+    [ "$tpm_key" ] && request=${json%\}}',"tpm_pubkey":"'$tpm_key'"}'
+    post_signin "$request"
+    # the key and not the word: a challenge is base64 and may spell "token"
+    tpm_challenge=$(sed -n 's/.*"challenge"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' /tmp/token.json)
+    if [ "$tpm_challenge" ]; then
+        printf '%s' "$tpm_challenge" > /run/alertx-hook.challenge
+        tpm_signature=$(TPM2TOOLS_TCTI='' luna-tpm-proof sign /run/alertx-hook.challenge 2> /dev/null)
+        [ "$tpm_signature" ] && post_signin "${request%\}}"',"tpm_challenge":"'$tpm_challenge'","tpm_signature":"'$tpm_signature'"}'
+    fi
+    # a key was offered and no token came of it: sign in without one, as a node without a TPM
+    if [ "$tpm_key" ] && ! grep -q '"token"[[:space:]]*:' /tmp/token.json; then
+        post_signin "$json"
+    fi
     valid=$(grep token /tmp/token.json)
     if [ "$valid" ]; then
         # Not split on whitespace: a token is found whether or not the answer has a space
