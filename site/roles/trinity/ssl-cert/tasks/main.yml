@@ -37,6 +37,19 @@
         ((primary | default(True) or in_cloud | default(False)) and on_controller | default(False))
 
 # -- start sync
+# A new file from the copy below would be world readable until a later task sets its mode.
+- name: Reserve the cluster CA key for its owner
+  copy:
+    content: ''
+    dest: '{{ ssl_cert_path }}/{{ ssl_ca_key | basename }}'
+    mode: '0600'
+    force: false
+  when:
+    - not in_cloud | default(False)
+    - not primary | default(False)
+    - on_controller | default(False)
+    - not in_image
+
 - name: Copy cluster CA certificate from sync
   copy:
     remote_src: true
@@ -118,12 +131,17 @@
     when: 
       - ha | default(False)
 
+  # Whoever reads this key can sign for any name in the cluster, and no service needs it.
+  - name: Restrict the cluster CA key to its owner
+    file:
+      path: '{{ ssl_ca_key }}'
+      mode: '0600'
+
   - name: Restrict access permissions to the private keys
     file:
       path: '{{ item }}'
       mode: 0640
     with_items:
-      - '{{ ssl_ca_key }}'
       - '{{ ssl_cert_path }}/{{ ansible_fqdn }}.key'
 
   # Other roles keep their own secrets in this directory and state their own
@@ -152,13 +170,14 @@
     file:
       path: '{{ trix_sync }}/ssl'
       state: directory
+      mode: '0700'
 
   - name: Add CA certificate to sync
     copy:
       remote_src: true
       src: '{{ ssl_cert_path }}/{{ item }}'
       dest: '{{ trix_sync }}/ssl/{{ item }}'
-      mode: 0640
+      mode: preserve
     with_items:
       - '{{ ssl_ca_cert | basename }}'
       - '{{ ssl_ca_key | basename }}'
