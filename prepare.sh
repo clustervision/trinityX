@@ -208,7 +208,8 @@ if [ ! "$IS_AIRGAP" ]; then
   fi
   if ! ansible-galaxy install OndrejHome.pcs-modules-2; then
     add_message "Galaxy role install failed; falling back to git source for OndrejHome.pcs-modules-2."
-    pcs_req=$(mktemp)
+    # ansible-galaxy only reads a role file named .yml or .yaml.
+    pcs_req=$(mktemp --suffix=.yml)
     cat > "$pcs_req" <<EOF
 - src: https://github.com/OndrejHome/ansible.pcs-modules-2.git
   scm: git
