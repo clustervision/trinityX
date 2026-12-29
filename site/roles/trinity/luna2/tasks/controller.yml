@@ -478,8 +478,25 @@
     dest: '{{ trix_luna }}/daemon/config/bootstrap.ini'
     owner: root
     group: root
-    mode: 0644
+    mode: 0640
 #  notify: restart luna2-daemon
+
+# The daemon renames bootstrap.ini once it is read, and the copy keeps its old mode.
+- name: Find bootstrap files the daemon kept
+  find:
+    paths: '{{ trix_luna }}/daemon/config'
+    patterns: 'bootstrap-*.ini'
+  register: luna2_kept_bootstrap_files
+
+- name: Set the mode of the kept bootstrap files
+  file:
+    path: '{{ item.path }}'
+    owner: root
+    group: root
+    mode: 0640
+  with_items: '{{ luna2_kept_bootstrap_files.files }}'
+  loop_control:
+    label: '{{ item.path | basename }}'
 
 # ----------------------------------------------------
 
