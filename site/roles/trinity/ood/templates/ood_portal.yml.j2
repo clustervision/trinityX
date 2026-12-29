@@ -24,6 +24,27 @@ maintenance_ip_allowlist: []
 
 pun_stage_cmd: 'sudo /opt/ood/nginx_stage/sbin/nginx_stage'
 
+# A browser names the site that made it send a request. Only the portal's own
+# pages may call into our apps; from another site an app opens at its root only.
+# The console (One-GUI) is the exception: another site may deep-link to it, so it
+# is left out of that block, but not of the other checks below.
+custom_vhost_directives:
+  - 'RewriteEngine On'
+  - 'RewriteCond %{HTTP:Sec-Fetch-Site} ^(cross-site|same-site)$'
+  - 'RewriteCond %{HTTP:Sec-Fetch-Mode}:%{REQUEST_METHOD}:%{REQUEST_URI}?%{QUERY_STRING} !^navigate:GET:/pun/sys/trinity_[^/?]+/?\?$'
+  - 'RewriteRule ^/+pun/+sys/+trinity_(?!console(/|$)) - [F]'
+  # The portal can forward a request as its own: when an app first opens, where a
+  # browser reads these characters as another path, and after signing in.
+  - 'RewriteCond %{HTTP:Sec-Fetch-Site} ^(cross-site|same-site)$'
+  - 'RewriteRule (?s)^/+pun/.*[%\x5c[:cntrl:]] - [F]'
+  - 'RewriteCond %{HTTP:Sec-Fetch-Site} ^(cross-site|same-site)$'
+  - 'RewriteCond %{QUERY_STRING} target_link_uri [NC]'
+  - 'RewriteRule ^ - [F]'
+  # Not every browser names the site on a websocket; Origin is always there.
+  - 'RewriteCond %{HTTP:Upgrade} websocket [NC]'
+  - 'RewriteCond %{HTTP:Origin}@%{HTTP_HOST} !^(@|https?://([^@]+)@\2$) [NC]'
+  - 'RewriteRule ^/+pun/+sys/+trinity_ - [F]'
+
 
 host_regex: '[\w.-]+'
 rnode_uri: '/rnode'
