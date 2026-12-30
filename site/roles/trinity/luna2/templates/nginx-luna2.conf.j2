@@ -5,8 +5,6 @@ server {
     # Allow file uploads
     client_max_body_size 0M;
 
-    root {{ trix_luna }}/files;
-
     location = /filesauth {
         internal;
         proxy_pass {{ luna_protocol }}://127.0.0.1:7050/filesauth;
@@ -47,6 +45,8 @@ server {
     }
 
     location / {
+        # A file leaves through /files/ only, where the daemon is asked first.
+        return 404;
     }
 
     # or just the below section if no authentication is needed at all
