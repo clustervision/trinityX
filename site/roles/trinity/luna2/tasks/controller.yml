@@ -739,3 +739,68 @@
 
 # ------------------------------------------
 
+# -------------- node account ------------------
+
+- name: Ensure the node account password location exists
+  file:
+    path: '{{ luna_node_password_file | dirname }}'
+    state: directory
+    mode: '0700'
+
+# HA: the secondary takes the password from the primary's sync, as both serve the same images.
+- name: Copy the node account password from sync
+  copy:
+    remote_src: true
+    src: '{{ trix_sync }}/luna/{{ luna_node_password_file | basename }}'
+    dest: '{{ luna_node_password_file }}'
+    mode: '0600'
+  when:
+    - ha | default(False)
+    - not primary | default(False)
+
+# A cloud controller serves the images of the controller that installed it.
+- name: Take the node account password this controller was given
+  copy:
+    content: '{{ luna_node_password }}'
+    dest: '{{ luna_node_password_file }}'
+    mode: '0600'
+  no_log: true
+  when: luna_node_password is defined
+
+# Letters and digits only: the password is written unquoted into ini files and shell.
+- name: Generate or get the node account password from /etc/trinity/passwords
+  set_fact:
+    luna_node_password: "{{ lookup('password',
+                            luna_node_password_file,
+                            chars='ascii_letters,digits') }}"
+  no_log: true
+
+- name: Put the node account password in sync for the secondary
+  when:
+    - ha | default(False)
+    - primary | default(True)
+  block:
+    - name: Create the luna sync directory
+      file:
+        path: '{{ trix_sync }}/luna'
+        state: directory
+        mode: '0700'
+
+    - name: Add the node account password to sync
+      copy:
+        remote_src: true
+        src: '{{ luna_node_password_file }}'
+        dest: '{{ trix_sync }}/luna/'
+        mode: '0600'
+
+# Luna journals its users to the other controller, so only the primary creates it. The
+# file decides the password: Luna refuses this account on /token, so it is set on each run.
+- name: Create the Luna account a node signs in with
+  include_role:
+    name: luna/user-create
+  vars:
+    luna_users:
+      - name: '{{ luna_node_username }}'
+        password: '{{ luna_node_password }}'
+        nodeaccount: true
+  when: primary | default(True)
